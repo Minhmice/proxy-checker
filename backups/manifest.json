@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "timestamp": "2026-11-28T10:10:51.480Z",
+  "timestamp": "2026-11-28T10:54:15.922Z",
   "sourceDataDir": "/Users/minhmice/Documents/Projects/proxy-checker/data",
   "files": [
     {
@@ -11,12 +11,12 @@
     {
       "name": "databases/antigravity-rotation.sqlite3",
       "size": 16384,
-      "sha256": "c75542f36ea80079e1b3aa6dee16418b053554fcb9d4110893ee88d4da917b17"
+      "sha256": "ddd6e3676dce78ac9bd049a2bbbf747ca854c21becba7579381212102dafb4c2"
     },
     {
       "name": "antigravity-rotator.json",
-      "size": 9530,
-      "sha256": "fecfa384adcf217f6687c55a21e920d7ce326f5b4b005aec3906700821a071fa"
+      "size": 9505,
+      "sha256": "aa4e0a76eda70e0c5dc4b46915fb7069479af3b7bcede2a6f8d5e9cfd0bfd00c"
     }
   ]
 }
