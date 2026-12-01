@@ -2,7 +2,7 @@
   "controlPassword": "minh2908",
   "nineRouterUrl": "https://9router.minhmice.com",
   "nineRouterPassword": "minh2908",
-  "nineRouterApiKey": "minh2908",
+  "nineRouterApiKey": "",
   "antigravityRotatorEnabled": true,
   "antigravityRotateMinutes": 10
 }
