@@ -4,6 +4,7 @@ import {
   checkSession,
   fetchAntigravityStatus,
   refreshAntigravityQuota,
+  rotateAntigravityAccounts,
   fetchSettings,
   updateSettings,
   testNineRouterConnection,
@@ -96,6 +97,22 @@ test("fetchAntigravityStatus sends GET /api/antigravity/status", async () => {
   const result = await fetchAntigravityStatus("secret");
   assert.equal(request.url, "/api/antigravity/status");
   assert.equal(result?.activeCount, 1);
+});
+
+test("refreshAntigravityQuota sends POST /api/antigravity/refresh", async () => {
+  const request = recordFetch({ started: true, snapshot: { activeCount: 2 } });
+  const result = await refreshAntigravityQuota("secret");
+  assert.equal(request.url, "/api/antigravity/refresh");
+  assert.equal(request.init.method, "POST");
+  assert.equal(result.started, true);
+});
+
+test("rotateAntigravityAccounts sends POST /api/antigravity/rotate", async () => {
+  const request = recordFetch({ ok: true, started: true, snapshot: { activeCount: 2 } });
+  const result = await rotateAntigravityAccounts("secret");
+  assert.equal(request.url, "/api/antigravity/rotate");
+  assert.equal(request.init.method, "POST");
+  assert.equal(result.ok, true);
 });
 
 test("updateNodeConnection sends PUT /api/ninerouter/nodes/:nodeId/connections/:connectionId", async () => {

@@ -387,10 +387,6 @@ input {
   animation: spotlight 2s ease 0.75s 1 forwards;
 }
 
-.cyber-grid-bg {
-  background-image: none;
-}
-
 /* Card hover: border sharpens; no lift, no glow. */
 .obsidian-card,
 .cyber-card {

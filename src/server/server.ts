@@ -93,12 +93,20 @@ async function handleAntigravity(
   }
   if (request.method === "POST" && pathname === "/api/antigravity/refresh") {
     try {
-      const snapshot = await antigravityRotator.runRotation({
-        force: true,
-      });
+      const snapshot = await antigravityRotator.refreshQuota();
       return json(response, { started: true, snapshot });
     } catch (err) {
       return json(response, { started: false, error: (err as Error).message }, 500);
+    }
+  }
+  if (request.method === "POST" && pathname === "/api/antigravity/rotate") {
+    try {
+      const snapshot = await antigravityRotator.runRotation({
+        force: true,
+      });
+      return json(response, { ok: true, started: true, snapshot });
+    } catch (err) {
+      return json(response, { ok: false, started: false, error: (err as Error).message }, 500);
     }
   }
   if (request.method === "PUT" && pathname === "/api/antigravity/account-state") {

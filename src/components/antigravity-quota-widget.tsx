@@ -11,11 +11,16 @@ import { Button } from "@/components/ui/button";
 import { Gauge as DitherGauge } from "@/components/dithercn/gauge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar";
-import { fetchAntigravityStatus, refreshAntigravityQuota } from "@/lib/api";
+import {
+  fetchAntigravityStatus,
+  refreshAntigravityQuota,
+  rotateAntigravityAccounts,
+} from "@/lib/api";
 import { PROVIDER_LABEL, type AntigravityRotatorSnapshot } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { isAbortError } from "@/lib/request-lifecycle";
 import { formatCountdown } from "@/lib/countdown";
+import { computeQuotaSummary } from "@/lib/quota-summary";
 
 function quotaColor(percentage: number): {
   text: string;
@@ -53,8 +58,10 @@ interface AccountQuota {
   unavailable: boolean;
   error: string | null;
   refreshing: boolean;
+  rotating: boolean;
   canRefresh: boolean;
   refresh: () => Promise<void>;
+  rotate: () => Promise<void>;
   acceptAccountSnapshot: (snapshot: AntigravityRotatorSnapshot) => void;
 }
 
@@ -69,11 +76,13 @@ function useAccountQuotaState(): AccountQuota {
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [rotating, setRotating] = useState(false);
   const snapshotRef = useRef<AntigravityRotatorSnapshot | null>(null);
   const refreshFailureRunAtRef = useRef<number | null | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
   const requestSequenceRef = useRef(0);
   const refreshingRef = useRef(false);
+  const rotatingRef = useRef(false);
   const seenRotationAt = useRef<number | undefined>(undefined);
 
   const loadStatus = useCallback(
@@ -218,13 +227,11 @@ function useAccountQuotaState(): AccountQuota {
       setUnavailable(false);
       setError(null);
 
-      const rotated =
-        previousRotationAt !== undefined && (nextSnapshot.lastRotationAt ?? 0) > previousRotationAt;
       if (nextSnapshot.degraded) {
         toast.warning("Account quota refresh incomplete", {
           description: nextSnapshot.error ?? undefined,
         });
-      } else if (!rotated) {
+      } else {
         toast.success("Account quotas refreshed");
       }
     } catch (err) {
@@ -237,6 +244,64 @@ function useAccountQuotaState(): AccountQuota {
     } finally {
       refreshingRef.current = false;
       setRefreshing(false);
+    }
+  }, [canRead, loadStatus, password]);
+  const rotate = useCallback(async () => {
+    if (!canRead || rotatingRef.current || refreshingRef.current) return;
+    rotatingRef.current = true;
+    setRotating(true);
+    requestSequenceRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    let sequence = requestSequenceRef.current;
+
+    const previousRunAt = snapshotRef.current?.lastRunAt;
+    try {
+      const response = await rotateAntigravityAccounts(password);
+      if (sequence !== requestSequenceRef.current) return;
+      if (!response.ok) {
+        throw new Error(response.error || "Account rotation failed to start.");
+      }
+
+      let nextSnapshot = response.snapshot;
+      if (!nextSnapshot) {
+        sequence += 1;
+        nextSnapshot = (await loadStatus("manual")) ?? undefined;
+        if (sequence !== requestSequenceRef.current) return;
+      }
+      if (
+        !nextSnapshot ||
+        nextSnapshot.lastRunAt === null ||
+        (previousRunAt != null && nextSnapshot.lastRunAt <= previousRunAt)
+      ) {
+        throw new Error(QUOTA_UNAVAILABLE_ERROR);
+      }
+      snapshotRef.current = nextSnapshot;
+      setSnapshot(nextSnapshot);
+      refreshFailureRunAtRef.current = undefined;
+      setUnavailable(false);
+      setError(null);
+
+      if (nextSnapshot.degraded) {
+        toast.warning("Account rotation finished with warnings", {
+          description: nextSnapshot.error ?? undefined,
+        });
+      } else {
+        toast.success("Account rotation complete", {
+          className: "overflow-hidden",
+          style: { paddingBottom: 24 },
+          description: <RotationFlame />,
+        });
+      }
+    } catch (err) {
+      if (sequence !== requestSequenceRef.current) return;
+      const message = err instanceof Error ? err.message : "Account rotation failed.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      rotatingRef.current = false;
+      setRotating(false);
     }
   }, [canRead, loadStatus, password]);
 
@@ -255,8 +320,10 @@ function useAccountQuotaState(): AccountQuota {
     unavailable,
     error,
     refreshing,
+    rotating,
     canRefresh: canRead,
     refresh,
+    rotate,
     acceptAccountSnapshot,
   };
 }
@@ -350,24 +417,25 @@ export function AntigravityQuotaWidget({
     return snapshot.accounts.filter((a) => a.isActive);
   }, [snapshot]);
 
-  const totalQuota = snapshot?.totalSessionQuotaPercentage;
-  const maxQuota =
-    snapshot?.maxPossiblePercentage || (snapshot?.totalAccounts ? snapshot.totalAccounts * 100 : 0);
-  const overallRatio =
-    totalQuota !== undefined && maxQuota > 0
-      ? Math.min(100, Math.max(0, (totalQuota / maxQuota) * 100))
-      : null;
-  const overallColors = quotaColor(overallRatio ?? 50);
+  const quotaSummary = useMemo(
+    () => (snapshot ? computeQuotaSummary(snapshot.accounts) : null),
+    [snapshot],
+  );
+  const averageRatio = quotaSummary?.averagePercent ?? null;
+  const overallColors = quotaColor(averageRatio ?? 50);
   const quotaLabel = snapshot
-    ? unavailable
-      ? `${totalQuota}% (stale)`
-      : `${totalQuota}%`
+    ? averageRatio !== null
+      ? unavailable
+        ? `${Math.round(averageRatio)}% avg (stale)`
+        : `${Math.round(averageRatio)}% avg`
+      : unavailable
+        ? "Unavailable (stale)"
+        : "Unavailable"
     : loading
       ? "Loading"
       : unavailable
         ? "Unavailable"
         : "Unknown";
-
   return (
     <div
       ref={containerRef}
@@ -390,20 +458,20 @@ export function AntigravityQuotaWidget({
             )}
             aria-expanded={isOpen}
             aria-controls={panelId}
-            aria-label={`Account quota ${quotaLabel} / ${maxQuota}% · ${snapshot?.totalAccounts ?? 0} accounts · ${activeAccounts.length} active`}
+            aria-label={`Account quota ${quotaLabel} · ${quotaSummary?.knownCount ?? 0}/${snapshot?.totalAccounts ?? 0} reading · ${activeAccounts.length} active`}
           >
             <div className="flex w-full items-center gap-3 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center">
               <DitherGauge
-                value={totalQuota ?? 0}
+                value={averageRatio ?? 0}
                 min={0}
-                max={maxQuota}
+                max={100}
                 label="Account quota"
                 unit="%"
                 variant="half"
                 size={sidebarState === "collapsed" ? 32 : 64}
                 segments={16}
                 showRange={false}
-                color={overallRatio === null ? "grey" : overallColors.dither}
+                color={averageRatio === null ? "grey" : overallColors.dither}
                 fill="dotted"
                 animate={false}
                 aria-hidden="true"
@@ -421,17 +489,14 @@ export function AntigravityQuotaWidget({
                   )}
                 </div>
                 <div className="text-[10px] font-mono font-bold text-ink tabular-nums">
-                  {quotaLabel}{" "}
-                  {snapshot && (
-                    <span className="text-muted-foreground font-normal">/ {maxQuota}%</span>
-                  )}
+                  {quotaLabel}
                 </div>
                 <div className="mt-0.5 flex items-center justify-between text-[10px] text-muted-foreground font-mono">
                   <span>
                     {snapshot
                       ? unavailable
-                        ? `${snapshot.totalAccounts} accounts (stale)`
-                        : `${snapshot.totalAccounts} accounts`
+                        ? `${quotaSummary?.knownCount ?? 0}/${snapshot.totalAccounts} reading (stale)`
+                        : `${quotaSummary?.knownCount ?? 0}/${snapshot.totalAccounts} reading`
                       : unavailable
                         ? "Unavailable"
                         : loading
@@ -449,7 +514,8 @@ export function AntigravityQuotaWidget({
         <TooltipContent side="right" align="center" hidden={sidebarState !== "collapsed"}>
           <div className="font-semibold text-xs">Account Quota</div>
           <div className="text-[10px] text-muted-foreground">
-            {quotaLabel} / {maxQuota}% · {activeAccounts.length} active
+            {quotaLabel} · {quotaSummary?.knownCount ?? 0}/{snapshot?.totalAccounts ?? 0} reading ·{" "}
+            {activeAccounts.length} active
           </div>
         </TooltipContent>
       </Tooltip>

@@ -11,6 +11,7 @@ One Node.js app: Next.js dashboard syncing with **9Router**. Track session quota
 - **Quota rotation:** At persisted session threshold (or account error), replace account with same-provider standby having session above 20%; pick highest session percentage, then earliest session reset.
 - **Safe handoff:** Verify successor active before deactivating predecessor. If activation fails, write fails, or no eligible standby exists, current account stays active.
 - **Dashboard:** Account Status card and sidebar quota widget label each account by provider (no provider = Antigravity) and show per-provider active counts from `/api/antigravity/status`.
+- **Account quota layout:** Compact rows use two columns when there is enough panel width and one on narrow screens. If the rows do not fit, scroll inside the account list.
 - **Rotation feedback:** Open dashboard shows brief dither-flame toast when quota polling observes confirmed replacement. Opening dashboard does not replay past rotations.
 - **Refresh status:** Dashboard and sidebar share one quota snapshot. Failed refresh keeps last known values labeled stale, never reports success.
 
@@ -36,6 +37,7 @@ Integrated modern toolchain:
 - **Linter & Formatter:** [Biome v2](https://biomejs.dev) as the single code quality tool.
 - **API Mocking:** [MSW v3](https://mswjs.io), strict separation: opt-in dev browser worker (`NEXT_PUBLIC_ENABLE_API_MOCKS=true`) and Node test suite interception. Never active in production builds.
 - **Accessibility:** [Axe-core](https://www.deque.com/axe/) via Playwright scans dashboard routes against WCAG 2.0 / 2.1 A and AA.
+- **Quota layout regression:** With the dev server running on port 1300, run `node --import tsx --test tests/a11y/account-quota-layout.spec.ts` to check 16 accounts on desktop and mobile using isolated browser fixtures.
 
 ### Verification and Operational Commands
 

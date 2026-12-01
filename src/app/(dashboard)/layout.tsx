@@ -6,7 +6,6 @@ import { AuthProvider, useAuth } from "@/components/auth-provider";
 import { AccountQuotaProvider } from "@/components/antigravity-quota-widget";
 import { TopBar } from "@/components/topbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import DitherFrame from "@/components/ui/dither-frame";
 import { LoadingAnimation } from "@/components/ui/loading-animation";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -43,20 +42,16 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
       >
         Skip to main content
       </a>
-      <DitherFrame className="dashboard-background dashboard-session-enter">
+      <div className="dashboard-background dashboard-session-enter relative isolate min-h-screen w-full overflow-hidden">
         <SidebarProvider defaultOpen={true}>
           <div className="flex min-h-dvh w-full min-w-0 flex-col bg-transparent">
             <TopBar />
-            <main
-              id="main-content"
-              tabIndex={-1}
-              className="min-w-0 flex-1 p-4 md:p-6 lg:pb-3 cyber-grid-bg"
-            >
+            <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6 lg:pb-3">
               {children}
             </main>
           </div>
         </SidebarProvider>
-      </DitherFrame>
+      </div>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAccountQuota } from "@/components/antigravity-quota-widget";
 import { useAuth } from "@/components/auth-provider";
-import { CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { CardContent, CardHeader } from "@/components/ui/card";
 import { DitherCard } from "@/components/dithercn/dither-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,9 @@ import { Switch } from "@/components/ui/switch";
 import { DitherBar } from "@/components/ui/dither";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updateAntigravityAccountState } from "@/lib/api";
-import { formatCountdown } from "@/lib/countdown";
 import { PROVIDER_LABEL, type AntigravityAccountState } from "@/lib/types";
 import { CountUp } from "@/components/ui/count-up";
+import { DitherScroll } from "@/components/ui/dither-scroll";
 
 /** "metavocab@gmail.com" -> "me***@gmail.com". A name without "@" ("Account 2") is not secret and stays whole. */
 function maskLabel(value: string) {
@@ -29,23 +29,18 @@ export function quotaTier(percent: number) {
   return { color: "--success", text: "text-success", low: false };
 }
 
-function resetText(resetAt: string | null) {
-  if (!resetAt) return null;
-  const countdown = formatCountdown(resetAt);
-  return countdown === "Resetting soon" || countdown === "No reset info"
-    ? countdown
-    : `Resets in ${countdown}`;
-}
+const is403 = (err?: string | null) => Boolean(err && /403|forbidden/i.test(err));
 
 export function AccountStatusCard() {
   const {
     snapshot,
     loading,
     unavailable,
-    error,
     refreshing,
+    rotating,
     canRefresh,
     refresh,
+    rotate,
     acceptAccountSnapshot,
   } = useAccountQuota();
   const { password } = useAuth();
@@ -73,144 +68,127 @@ export function AccountStatusCard() {
   }
 
   return (
-    <DitherCard glow="top-left" color="--primary" reach={260} interactive radius={16}>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="account-quota" className="text-xl font-semibold tracking-tight">
+    <DitherCard
+      glow="bottom-right"
+      color="--primary"
+      reach={240}
+      strength={0.55}
+      interactive
+      radius={16}
+    >
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="account-quota" className="text-base font-semibold tracking-tight">
             Account quota
           </h2>
-          {snapshot && (
-            <Badge
-              variant="outline"
-              className="border-success/40 bg-success/10 text-success tabular-nums"
-            >
-              {snapshot.activeCount} of {accounts.length} enabled
-            </Badge>
-          )}
         </div>
-        <CardDescription>
-          Session quota left on each account. Rotation can switch accounts on or off automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {actionError && (
-          <p role="alert" className="text-sm text-error">
-            {actionError}
-          </p>
+        {snapshot && (
+          <Badge
+            variant="outline"
+            className="shrink-0 border-success/40 bg-success/10 text-success tabular-nums"
+          >
+            {snapshot.activeCount} / {accounts.length} enabled
+          </Badge>
         )}
-        {(unavailable || snapshot?.degraded) && (
-          <p role="status" className="text-sm text-warning">
-            {unavailable
-              ? snapshot
-                ? "Showing last known quota. "
-                : "Quota unavailable. "
-              : "Some quota readings are unavailable. "}
-            {error ?? ""}
+      </CardHeader>
+      <CardContent className="@container/accounts flex min-w-0 flex-col gap-3">
+        {actionError && (
+          <div role="alert" className="text-sm text-error">
+            {is403(actionError) ? (
+              <div className="rounded-md border border-error/30 bg-error/5 p-2 text-xs">
+                <p className="font-semibold text-error">Action forbidden (403)</p>
+                <p className="mt-0.5 text-foreground/80">
+                  Control password rejected or insufficient permissions. Verify your password and
+                  9Router credentials in Settings.
+                </p>
+              </div>
+            ) : (
+              actionError
+            )}
+          </div>
+        )}
+        {unavailable && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {snapshot ? "Showing last known quota." : "Quota unavailable."}
           </p>
         )}
         {loading && !snapshot ? (
           <Skeleton className="h-24" />
         ) : accounts.length ? (
-          <ul className="divide-y divide-border border-y border-border">
-            {accounts.map((account, index) => {
-              const label = maskLabel(account.email || account.name || account.id);
-              const percent =
-                account.quotaAvailable && Number.isFinite(account.sessionPercentage)
-                  ? Math.min(100, Math.max(0, account.sessionPercentage))
-                  : null;
-              const delay = index * 90 + 150;
-              const updating =
-                pending?.id === account.id && pending?.routerUrl === account.routerUrl;
-              return (
-                <li
-                  key={JSON.stringify([account.routerUrl, account.id])}
-                  style={{ "--row-order": index } as React.CSSProperties}
-                  className="row-enter grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)_auto]"
-                >
-                  <div className="min-w-0">
-                    <p className="wrap-anywhere text-sm font-medium">{label}</p>
-                    <p className="flex flex-wrap items-center gap-x-2.5 text-xs text-foreground/75">
-                      <span>{PROVIDER_LABEL[account.provider ?? "antigravity"]}</span>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 font-medium",
-                          account.isActive ? "text-success" : "text-muted-foreground",
-                        )}
-                      >
-                        <span aria-hidden="true" className="relative flex size-2">
-                          {account.isActive && (
-                            <span className="absolute inset-0 animate-ping rounded-full bg-success/60 motion-reduce:hidden" />
-                          )}
-                          <span
-                            className={cn(
-                              "relative size-2 rounded-full",
-                              account.isActive ? "bg-success" : "bg-muted-foreground/60",
-                            )}
-                          />
-                        </span>
-                        {account.isActive ? "Enabled" : "Disabled"}
-                      </span>
-                    </p>
-                    {account.lastError && (
-                      <p className="wrap-anywhere text-xs text-error">{account.lastError}</p>
-                    )}
-                  </div>
-                  <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-auto">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs tabular-nums">
-                      <strong
-                        className={cn(
-                          "font-semibold",
-                          percent === null ? "text-warning" : quotaTier(percent).text,
-                        )}
-                      >
+          <DitherScroll label="Account quota list" className="max-h-[min(50dvh,28rem)]">
+            <ul
+              className="grid gap-x-4 px-1 @min-[30rem]/accounts:grid-cols-2"
+              aria-label="Account quota"
+            >
+              {accounts.map((account, index) => {
+                const label = maskLabel(account.email || account.name || account.id);
+                const percent =
+                  account.quotaAvailable && Number.isFinite(account.sessionPercentage)
+                    ? Math.min(100, Math.max(0, account.sessionPercentage))
+                    : null;
+                const tier = percent === null ? null : quotaTier(percent);
+                const delay = index * 90 + 150;
+                const updating =
+                  pending?.id === account.id && pending?.routerUrl === account.routerUrl;
+                return (
+                  <li
+                    key={JSON.stringify([account.routerUrl, account.id])}
+                    style={{ "--row-order": Math.min(index, 8) } as React.CSSProperties}
+                    className="row-enter grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-b border-border/50 py-1.5 text-xs hover:bg-foreground/5"
+                  >
+                    <div className="min-w-0">
+                      <p className="wrap-anywhere font-medium" title={label}>
+                        {label}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {PROVIDER_LABEL[account.provider ?? "antigravity"]}
+                      </p>
+                    </div>
+                    <div className="w-24 min-w-0 text-right tabular-nums">
+                      <strong className={cn("font-semibold", tier?.text ?? "text-warning")}>
                         {percent === null ? (
-                          "Quota unavailable"
+                          <span>
+                            <span className="sr-only">Quota </span>Unavailable
+                          </span>
                         ) : (
                           <>
-                            {quotaTier(percent).low && "Low · "}
-                            <CountUp value={percent} delay={delay} />% left
+                            {tier?.low && "Low · "}
+                            <CountUp value={percent} delay={delay} />%
                           </>
                         )}
                       </strong>
-                      {resetText(account.resetAt) && (
-                        <span className="text-muted-foreground">{resetText(account.resetAt)}</span>
+                      {percent !== null && tier && (
+                        <div
+                          role="progressbar"
+                          aria-valuenow={percent}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={`${label} session quota remaining`}
+                          className="relative mt-1 h-1 overflow-hidden rounded-sm"
+                        >
+                          <DitherBar percent={percent} color={tier.color} delay={delay} />
+                        </div>
                       )}
                     </div>
-                    {percent !== null && (
-                      <div
-                        role="progressbar"
-                        aria-valuenow={percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${label} session quota remaining`}
-                        className="relative mt-2 h-1.5 overflow-hidden rounded-sm"
-                      >
-                        <DitherBar
-                          percent={percent}
-                          delay={delay}
-                          color={quotaTier(percent).color}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <Switch
-                    checked={account.isActive}
-                    className="col-start-2 row-start-1 sm:col-start-3"
-                    disabled={
-                      !canRefresh ||
-                      Boolean(pending) ||
-                      refreshing ||
-                      unavailable ||
-                      snapshot?.running
-                    }
-                    onCheckedChange={() => void toggle(account)}
-                    aria-label={`Enable ${label}`}
-                    aria-busy={updating || undefined}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+                    <Switch
+                      checked={account.isActive}
+                      disabled={
+                        !canRefresh ||
+                        Boolean(pending) ||
+                        refreshing ||
+                        rotating ||
+                        unavailable ||
+                        snapshot?.running
+                      }
+                      onCheckedChange={() => void toggle(account)}
+                      aria-label={`Enable ${label}`}
+                      aria-busy={updating || undefined}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </DitherScroll>
         ) : (
           !unavailable && (
             <p className="text-sm text-muted-foreground">
@@ -218,14 +196,31 @@ export function AccountStatusCard() {
             </p>
           )
         )}
-        <Button
-          variant="outline"
-          className="min-h-11 self-start"
-          disabled={!canRefresh || refreshing || Boolean(pending)}
-          onClick={() => void refresh()}
-        >
-          {refreshing ? "Refreshing quota…" : "Refresh quota & run rotation"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={!canRefresh || refreshing || rotating || Boolean(pending)}
+            onClick={() => void refresh()}
+          >
+            {refreshing ? "Refreshing quota…" : "Refresh quota"}
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={
+              !canRefresh ||
+              refreshing ||
+              rotating ||
+              Boolean(pending) ||
+              unavailable ||
+              snapshot?.running
+            }
+            onClick={() => void rotate()}
+          >
+            {rotating ? "Running rotation…" : "Run rotation"}
+          </Button>
+        </div>
       </CardContent>
     </DitherCard>
   );

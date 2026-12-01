@@ -9,11 +9,21 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AggregateQuotaCard } from "@/components/aggregate-quota-card";
 import { Reveal } from "@/components/ui/reveal";
+import { Contours } from "@/components/dithercn/contours";
 
 export default function DashboardPage() {
   const [period, setPeriod] = useState("today");
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
+      <Contours
+        lines={14}
+        index={5}
+        relief={0.5}
+        cell={3}
+        speed={0.6}
+        palette={["--dither-paper", "oklch(0.30 0 0)", "oklch(0.50 0 0)"]}
+        className="fixed inset-0 -z-10"
+      />
       <Reveal order={0}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="max-w-6xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -56,8 +66,8 @@ export default function DashboardPage() {
         period={period}
         accounts={
           <div className="grid gap-4">
-            <AggregateQuotaCard />
             <AccountStatusCard />
+            <AggregateQuotaCard />
           </div>
         }
       />

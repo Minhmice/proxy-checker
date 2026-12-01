@@ -53,6 +53,7 @@ export interface RotationPlan {
 
 export interface AntigravityRotator {
   runRotation(options?: { force?: boolean }): Promise<AntigravityRotatorSnapshot>;
+  refreshQuota(): Promise<AntigravityRotatorSnapshot>;
   getSnapshot(): AntigravityRotatorSnapshot;
   setAccountActive(
     accountId: string,
@@ -456,7 +457,9 @@ export function createAntigravityRotator(deps?: AntigravityRotatorDeps): Antigra
     return { provider, routerUrl, accounts };
   }
 
-  async function runCycle(): Promise<AntigravityRotatorSnapshot> {
+  async function runCycle(
+    options: { readOnly?: boolean } = {},
+  ): Promise<AntigravityRotatorSnapshot> {
     const configured = getRouterUrls();
     const targets: Array<string | undefined> = configured.length ? configured : [undefined];
     const requests = providers.flatMap((provider) => targets.map((url) => ({ provider, url })));
@@ -496,16 +499,20 @@ export function createAntigravityRotator(deps?: AntigravityRotatorDeps): Antigra
     for (const meta of allAccounts) {
       try {
         let turn = history.get(meta.input.id);
-        if (meta.input.isActive) {
-          const threshold =
-            turn?.tenureState !== "inactive" && isValidThreshold(turn?.thresholdPercentage)
-              ? turn.thresholdPercentage
-              : sampleThreshold();
-          turn = history.adoptActive(meta.input.id, threshold);
-          meta.input.thresholdPercentage = turn.thresholdPercentage!;
-        } else if (turn?.tenureState === "active") {
-          history.confirmDeactivation(meta.input.id);
-          turn = history.get(meta.input.id);
+        if (!options.readOnly) {
+          if (meta.input.isActive) {
+            const threshold =
+              turn?.tenureState !== "inactive" && isValidThreshold(turn?.thresholdPercentage)
+                ? turn.thresholdPercentage
+                : sampleThreshold();
+            turn = history.adoptActive(meta.input.id, threshold);
+            meta.input.thresholdPercentage = turn.thresholdPercentage!;
+          } else if (turn?.tenureState === "active") {
+            history.confirmDeactivation(meta.input.id);
+            turn = history.get(meta.input.id);
+          }
+        } else if (meta.input.isActive && turn?.thresholdPercentage) {
+          meta.input.thresholdPercentage = turn.thresholdPercentage;
         }
         meta.state.thresholdPercentage = turn?.thresholdPercentage ?? null;
         meta.state.turnCount = turn?.turnCount ?? 0;
@@ -553,73 +560,76 @@ export function createAntigravityRotator(deps?: AntigravityRotatorDeps): Antigra
       }
     }
 
-    for (const provider of providers) {
-      const allEndpointsReadable = readable.get(provider) === true;
-      let canActivate = !persistenceFailures.has(provider);
-      const inputs = allAccounts
-        .filter((meta) => meta.provider === provider)
-        .map((meta) => meta.input);
-      const retained = retainedAccounts(inputs);
-      const extras = inputs.filter((account) => account.isActive && !retained.includes(account));
-      if (extras.length && canActivate && allEndpointsReadable) {
-        try {
-          for (const account of retained) await confirmState(byId.get(account.id)!, true);
-          for (const extra of extras) {
-            if (!(await deactivate(byId.get(extra.id)!))) canActivate = false;
+    if (!options.readOnly) {
+      for (const provider of providers) {
+        const allEndpointsReadable = readable.get(provider) === true;
+        let canActivate = !persistenceFailures.has(provider);
+        const inputs = allAccounts
+          .filter((meta) => meta.provider === provider)
+          .map((meta) => meta.input);
+        const retained = retainedAccounts(inputs);
+        const extras = inputs.filter((account) => account.isActive && !retained.includes(account));
+        if (extras.length && canActivate && allEndpointsReadable) {
+          try {
+            for (const account of retained) await confirmState(byId.get(account.id)!, true);
+            for (const extra of extras) {
+              if (!(await deactivate(byId.get(extra.id)!))) canActivate = false;
+            }
+          } catch (error) {
+            canActivate = false;
+            recordError(`Failed to confirm retained ${provider} accounts: ${message(error)}`);
           }
-        } catch (error) {
-          canActivate = false;
-          recordError(`Failed to confirm retained ${provider} accounts: ${message(error)}`);
         }
-      }
 
-      const plan = computeRotationPlan(inputs, { allEndpointsReadable });
-      const replacements = plan.deactivations.filter((id) => byId.get(id)?.input.isActive);
-      for (const successorId of plan.activations) {
-        if (!canActivate) break;
-        const successor = byId.get(successorId)!;
-        try {
-          const previous = history.get(successor.input.id);
-          const threshold =
-            previous?.tenureState !== "inactive" && isValidThreshold(previous?.thresholdPercentage)
-              ? previous.thresholdPercentage
-              : sampleThreshold();
-          const pending = history.prepareActivation(successor.input.id, threshold);
-          successor.state.thresholdPercentage = pending.thresholdPercentage;
-          await updateConn(
-            successor.originalId,
-            { isActive: true },
-            overridesFor(successor.routerUrl),
-          );
-          await confirmState(successor, true);
-          successor.input.isActive = true;
-          successor.state.isActive = true;
-          const turn = history.confirmActivation(successor.input.id, Date.now());
-          successor.state.turnCount = turn.turnCount;
-          successor.state.lastActivatedAt = turn.lastActivatedAt;
-          logScoped("Antigravity", "rotate", "info", `Activated ${successor.input.id}`, {
-            thresholdPercentage: turn.thresholdPercentage,
-            turnCount: turn.turnCount,
-          });
-          const oldId = replacements.shift();
-          if (oldId) {
-            if (!(await deactivate(byId.get(oldId)!))) break;
-            lastRotationAt = Math.max(Date.now(), (lastRotationAt ?? 0) + 1);
+        const plan = computeRotationPlan(inputs, { allEndpointsReadable });
+        const replacements = plan.deactivations.filter((id) => byId.get(id)?.input.isActive);
+        for (const successorId of plan.activations) {
+          if (!canActivate) break;
+          const successor = byId.get(successorId)!;
+          try {
+            const previous = history.get(successor.input.id);
+            const threshold =
+              previous?.tenureState !== "inactive" &&
+              isValidThreshold(previous?.thresholdPercentage)
+                ? previous.thresholdPercentage
+                : sampleThreshold();
+            const pending = history.prepareActivation(successor.input.id, threshold);
+            successor.state.thresholdPercentage = pending.thresholdPercentage;
+            await updateConn(
+              successor.originalId,
+              { isActive: true },
+              overridesFor(successor.routerUrl),
+            );
+            await confirmState(successor, true);
+            successor.input.isActive = true;
+            successor.state.isActive = true;
+            const turn = history.confirmActivation(successor.input.id, Date.now());
+            successor.state.turnCount = turn.turnCount;
+            successor.state.lastActivatedAt = turn.lastActivatedAt;
+            logScoped("Antigravity", "rotate", "info", `Activated ${successor.input.id}`, {
+              thresholdPercentage: turn.thresholdPercentage,
+              turnCount: turn.turnCount,
+            });
+            const oldId = replacements.shift();
+            if (oldId) {
+              if (!(await deactivate(byId.get(oldId)!))) break;
+              lastRotationAt = Math.max(Date.now(), (lastRotationAt ?? 0) + 1);
+            }
+          } catch (error) {
+            recordError(`Failed to activate ${successor.input.id}: ${message(error)}`);
+            break;
           }
-        } catch (error) {
-          recordError(`Failed to activate ${successor.input.id}: ${message(error)}`);
-          break;
         }
-      }
-      if (
-        allEndpointsReadable &&
-        (inputs.filter((account) => account.isActive).length < 2 ||
-          inputs.some((account) => account.isActive && needsReplacement(account)))
-      ) {
-        recordError(`No eligible account available for all active slots (${provider})`);
-      }
-      if (inputs.filter((account) => account.isActive).length > 2) {
-        recordError(`More than two active ${provider} accounts remain`);
+        if (
+          allEndpointsReadable &&
+          (inputs.filter((account) => account.isActive).length < 2 ||
+            inputs.some((account) => account.isActive && needsReplacement(account)))
+        ) {
+          recordError(`No eligible account available for all active slots (${provider})`);
+        }
+        if (inputs.filter((account) => account.isActive).length > 2) {
+          recordError(`More than two active ${provider} accounts remain`);
+        }
       }
     }
 
@@ -757,7 +767,35 @@ export function createAntigravityRotator(deps?: AntigravityRotatorDeps): Antigra
           rerunQueued = false;
           if (!force && getSettings().antigravityRotatorEnabled === false) break;
           running = true;
-          await runCycle();
+          await runCycle({ readOnly: false });
+        } while (rerunQueued);
+        return loadSnapshot();
+      } finally {
+        running = false;
+        activeRunPromise = null;
+      }
+    })();
+    return activeRunPromise;
+  }
+
+  function refreshQuota(): Promise<AntigravityRotatorSnapshot> {
+    if (manualWrite)
+      return manualWrite.then(
+        () => refreshQuota(),
+        () => refreshQuota(),
+      );
+    if (activeRunPromise) {
+      return activeRunPromise;
+    }
+    activeRunPromise = (async () => {
+      try {
+        do {
+          const force = queuedForce;
+          const isRotation = force || rerunQueued;
+          queuedForce = false;
+          rerunQueued = false;
+          running = true;
+          await runCycle({ readOnly: !isRotation });
         } while (rerunQueued);
         return loadSnapshot();
       } finally {
@@ -770,6 +808,7 @@ export function createAntigravityRotator(deps?: AntigravityRotatorDeps): Antigra
 
   return {
     runRotation,
+    refreshQuota,
     setAccountActive,
     getSnapshot: () => ({ ...loadSnapshot(), running }),
     get isRunning() {

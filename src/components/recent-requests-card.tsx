@@ -21,7 +21,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 2_000;
-const COLUMNS = "grid grid-cols-[0.5rem_minmax(0,1fr)_auto_4.75rem] items-center gap-x-3 px-3";
+const COLUMNS =
+  "grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 sm:grid-cols-[0.5rem_minmax(0,1fr)_auto_4.75rem] sm:gap-x-3";
 
 type Row = KeyedRequest & { fresh: boolean };
 
@@ -84,7 +85,7 @@ export function RecentRequestsCard() {
     };
   }, [password]);
 
-  const live = !error;
+  const live = rows !== null && !error;
 
   return (
     <DitherCard
@@ -97,23 +98,24 @@ export function RecentRequestsCard() {
     >
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Recent requests</h2>
-        <Status variant={live ? "success" : "warning"} aria-live="off">
+        <Status variant={error ? "warning" : live ? "success" : "default"} aria-live="off">
           <StatusIndicator pulse={live} />
-          {live ? "Live" : "Reconnecting"}
+          {error ? "Reconnecting" : live ? "Live" : "Loading"}
         </Status>
       </CardHeader>
-      <CardContent className="min-w-0">
+      <CardContent className="relative min-w-0">
         {error && (
           <p role="status" className="mb-3 text-sm text-muted-foreground">
-            {rows ? "Showing last known requests. " : "Requests unavailable. "}
-            {error}
+            {rows
+              ? "Showing last known requests. Retrying…"
+              : "Couldn’t load recent requests. Retrying…"}
           </p>
         )}
         <div
           aria-hidden="true"
           className={cn(
             COLUMNS,
-            "h-9 border-b border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+            "max-sm:hidden h-9 border-b border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground",
           )}
         >
           <span />
@@ -122,13 +124,13 @@ export function RecentRequestsCard() {
           <span className="text-right">When</span>
         </div>
         <DitherScroll label="Recent requests" className="max-h-[min(36vh,22rem)] pb-4">
-          {rows === null ? (
+          {rows === null && !error ? (
             <div aria-hidden="true" className="grid gap-3 px-3 py-3">
               {[0, 1, 2, 3, 4].map((index) => (
                 <Skeleton key={index} className="h-4 w-full" />
               ))}
             </div>
-          ) : rows.length ? (
+          ) : rows?.length ? (
             <ul aria-label="Recent requests" className="divide-y divide-border/50">
               {rows.map((row, index) => {
                 const large = isLargeRequest(row);
@@ -153,8 +155,11 @@ export function RecentRequestsCard() {
                     <span className={cn("size-1.5 rounded-full", ok ? "bg-success" : "bg-error")}>
                       <span className="sr-only">{ok ? "Succeeded" : "Failed"}</span>
                     </span>
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="truncate font-mono text-zinc-200" title={row.model}>
+                    <span className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+                      <span
+                        className="wrap-anywhere font-mono text-zinc-200 sm:truncate"
+                        title={row.model}
+                      >
                         {row.model}
                       </span>
                       {large && (
@@ -164,7 +169,7 @@ export function RecentRequestsCard() {
                       )}
                     </span>
                     <span
-                      className="flex items-center justify-end gap-2 whitespace-nowrap tabular-nums"
+                      className="col-start-2 flex items-center gap-2 whitespace-nowrap tabular-nums sm:col-start-auto sm:justify-end"
                       title={`${row.promptTokens.toLocaleString()} in, ${row.completionTokens.toLocaleString()} out`}
                     >
                       <span
@@ -192,9 +197,7 @@ export function RecentRequestsCard() {
             </ul>
           ) : (
             <p className="px-3 py-6 text-sm text-muted-foreground">
-              {error
-                ? "Recent requests unavailable."
-                : "No requests yet. New requests appear here as they arrive."}
+              {!error && "No requests yet. New requests appear here as they arrive."}
             </p>
           )}
         </DitherScroll>

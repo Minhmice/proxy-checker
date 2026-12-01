@@ -16,6 +16,7 @@ import { RecentRequestsCard } from "@/components/recent-requests-card";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import { DitherFade } from "@/components/dithercn/dither-fade";
 import { DitherScroll } from "@/components/ui/dither-scroll";
+import { fillStyle } from "@/lib/dither";
 import { Reveal } from "@/components/ui/reveal";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -474,154 +475,176 @@ export function TokenUsageCard({
           ...stats,
           tokens: stats.promptTokens + stats.completionTokens + stats.cachedTokens,
         }))
-        .sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name)),
-    [data],
+        .sort(
+          (a, b) =>
+            (displayCost ? b.cost - a.cost : b.tokens - a.tokens) || a.name.localeCompare(b.name),
+        ),
+    [data, displayCost],
   );
 
   return (
-    <div ref={panel} className="grid min-w-0 grid-flow-dense items-start gap-4 lg:grid-cols-12">
-      <Reveal order={2} className="min-w-0 lg:col-span-7">
-        <DitherCard
-          glow="bottom-right"
-          color="--primary"
-          reach={260}
-          interactive
-          radius={16}
-          className="min-w-0"
-        >
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">
-              {displayCost
-                ? period === "today"
-                  ? "Today's cost"
-                  : "Cost"
-                : period === "today"
-                  ? "Tokens used today"
-                  : "Tokens used"}
-            </h2>
-            <Button
-              type="button"
-              variant="plain"
-              size="icon"
-              className="group size-11 rounded-full text-muted-foreground hover:text-foreground"
-              aria-label="Refresh telemetry"
-              onClick={() => setRefresh((value) => value + 1)}
-            >
-              <RefreshCw
-                strokeWidth={1.5}
-                className="transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:rotate-180 motion-reduce:transition-none"
-              />
-            </Button>
-          </CardHeader>
-          <CardContent className="flex flex-col items-start gap-3">
-            {error && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {data ? "Showing last known usage. " : "Usage unavailable. "}
-                {error}
-              </p>
-            )}
-            {!error && !data && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading usage…
-              </p>
-            )}
-            {data?.nodes.some((node) => !node.online) && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Partial usage: a 9Router node is offline.
-              </p>
-            )}
-            <Button
-              type="button"
-              variant="plain"
-              disabled={!data}
-              onClick={() => setDisplayCost((value) => !value)}
-              className="group h-auto w-fit max-w-full gap-2 bg-transparent p-1 hover:bg-transparent"
-              aria-label={
-                displayCost
-                  ? `${value} USD. Show tokens`
-                  : `${data?.totalTokens.toLocaleString() ?? "Unavailable"} tokens. Show cost`
-              }
-            >
-              <span data-matrix className="min-w-0">
-                <DotMatrixDisplay text={value} />
-              </span>
-              <ArrowLeftRight
-                aria-hidden="true"
-                strokeWidth={1.5}
-                className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
-              />
-            </Button>
-            {data && (
-              <div data-telemetry-context className="text-sm text-muted-foreground tabular-nums">
-                {label} · {data.totalRequests.toLocaleString()} requests
-                {displayCost ? " · USD" : ` · ${formatTokens(data.totalCachedTokens)} cached`}
-              </div>
-            )}
-          </CardContent>
-        </DitherCard>
-      </Reveal>
-      <Reveal order={3} className="min-w-0 lg:col-span-7">
-        <RecentRequestsCard />
-      </Reveal>
-
-      <Reveal order={3} className="min-w-0 lg:col-span-5 lg:row-span-3">
+    <div ref={panel} className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <Reveal order={3} className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1">
         <section aria-labelledby="account-quota" className="min-w-0">
           {accounts}
         </section>
       </Reveal>
-      <Reveal order={4} className="min-w-0 lg:col-span-7">
-        <DitherCard
-          glow="top-right"
-          color="--primary"
-          reach={260}
-          interactive
-          radius={16}
-          className="min-w-0"
-        >
-          <CardHeader>
-            <h2 className="text-base font-semibold">
-              {period === "today" ? "Models used today" : `Models used · ${label}`}
-            </h2>
-          </CardHeader>
-          <CardContent className="relative min-w-0">
-            <DitherScroll label="Model usage list" className="max-h-[min(20vh,24rem)] pb-12">
-              {models.length ? (
-                <ul className="divide-y divide-border">
-                  {models.map((model, index) => (
-                    <li
-                      key={model.name}
-                      style={{ "--row-order": Math.min(index, 8) } as React.CSSProperties}
-                      className="row-enter grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="wrap-anywhere text-sm font-medium">{model.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {model.requests.toLocaleString()} requests
-                        </p>
-                      </div>
-                      <span className="text-right text-sm font-medium tabular-nums">
-                        {displayCost ? `$${model.cost.toFixed(4)}` : formatTokens(model.tokens)}
-                        <span className="block text-xs text-muted-foreground">
-                          {displayCost ? "USD" : "tokens"}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {data
-                    ? "No model requests reported for this period."
-                    : error
-                      ? "Model usage unavailable."
-                      : "Waiting for usage data…"}
+      <div className="grid min-w-0 content-start gap-4 lg:col-start-1 lg:row-start-1">
+        <Reveal order={2} className="min-w-0">
+          <DitherCard
+            glow="bottom-right"
+            color="--primary"
+            reach={260}
+            interactive
+            radius={16}
+            className="min-w-0"
+          >
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold tracking-tight">
+                {displayCost
+                  ? period === "today"
+                    ? "Today's cost"
+                    : "Cost"
+                  : period === "today"
+                    ? "Tokens used today"
+                    : "Tokens used"}
+              </h2>
+              <Button
+                type="button"
+                variant="plain"
+                size="icon"
+                className="group size-11 rounded-full text-muted-foreground hover:text-foreground"
+                aria-label="Refresh telemetry"
+                onClick={() => setRefresh((value) => value + 1)}
+              >
+                <RefreshCw
+                  strokeWidth={1.5}
+                  className="transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:rotate-180 motion-reduce:transition-none"
+                />
+              </Button>
+            </CardHeader>
+            <CardContent className="relative flex flex-col items-start gap-3">
+              {error && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {data ? "Showing last known usage. " : "Usage unavailable. "}
+                  {error}
                 </p>
               )}
-            </DitherScroll>
-            {models.length > 0 && <DitherFade size={36} color="--card" className="right-[33px]!" />}
-          </CardContent>
-        </DitherCard>
-      </Reveal>
+              {!error && !data && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Loading usage…
+                </p>
+              )}
+              {data?.nodes.some((node) => !node.online) && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Partial usage: a 9Router node is offline.
+                </p>
+              )}
+              <Button
+                type="button"
+                variant="plain"
+                disabled={!data}
+                onClick={() => setDisplayCost((value) => !value)}
+                className="group h-auto w-fit max-w-full gap-2 bg-transparent p-1 hover:bg-transparent"
+                aria-label={
+                  displayCost
+                    ? `${value} USD. Show tokens`
+                    : `${data?.totalTokens.toLocaleString() ?? "Unavailable"} tokens. Show cost`
+                }
+              >
+                <span data-matrix className="min-w-0">
+                  <DotMatrixDisplay text={value} />
+                </span>
+                <ArrowLeftRight
+                  aria-hidden="true"
+                  strokeWidth={1.5}
+                  className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+                />
+              </Button>
+              {data && (
+                <div data-telemetry-context className="text-sm text-muted-foreground tabular-nums">
+                  {label} · {data.totalRequests.toLocaleString()} requests
+                  {displayCost ? " · USD" : ` · ${formatTokens(data.totalCachedTokens)} cached`}
+                </div>
+              )}
+            </CardContent>
+          </DitherCard>
+        </Reveal>
+        <Reveal order={3} className="min-w-0">
+          <RecentRequestsCard />
+        </Reveal>
+        <Reveal order={4} className="min-w-0">
+          <DitherCard
+            glow="top-right"
+            color="--primary"
+            reach={260}
+            interactive
+            radius={16}
+            className="min-w-0"
+          >
+            <CardHeader>
+              <h2 className="text-base font-semibold">
+                {period === "today" ? "Models used today" : `Models used · ${label}`}
+              </h2>
+            </CardHeader>
+            <CardContent className="relative min-w-0">
+              <DitherScroll label="Model usage list" className="max-h-[min(20vh,24rem)] pb-12">
+                {models.length ? (
+                  <ul className="divide-y divide-border">
+                    {models.map((model, index) => (
+                      <li
+                        key={model.name}
+                        style={{ "--row-order": Math.min(index, 8) } as React.CSSProperties}
+                        className="row-enter grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="wrap-anywhere text-sm font-medium">{model.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {model.requests.toLocaleString()} requests
+                          </p>
+                        </div>
+                        <div className="text-right text-sm font-medium tabular-nums">
+                          {displayCost ? `$${model.cost.toFixed(4)}` : formatTokens(model.tokens)}
+                          <span className="block text-xs text-muted-foreground">
+                            {displayCost ? "USD" : "tokens"}
+                          </span>
+                          <div
+                            aria-hidden="true"
+                            className="relative mt-1 h-1 w-24 max-w-full overflow-hidden"
+                          >
+                            <div
+                              className="absolute inset-0 opacity-45"
+                              style={fillStyle("dotted", { color: "grey", cell: 2 })}
+                            />
+                            <div
+                              className="absolute inset-y-0 left-0"
+                              style={{
+                                ...fillStyle("dotted", { color: "--primary", cell: 2 }),
+                                width: `${(displayCost ? models[0].cost : models[0].tokens) > 0 ? ((displayCost ? model.cost : model.tokens) / (displayCost ? models[0].cost : models[0].tokens)) * 100 : 0}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {data
+                      ? "No model requests reported for this period."
+                      : error
+                        ? "Model usage unavailable."
+                        : "Waiting for usage data…"}
+                  </p>
+                )}
+              </DitherScroll>
+              {models.length > 0 && (
+                <DitherFade size={36} color="--card" className="right-[33px]!" />
+              )}
+            </CardContent>
+          </DitherCard>
+        </Reveal>
+      </div>
     </div>
   );
 }

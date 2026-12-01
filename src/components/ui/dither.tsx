@@ -47,15 +47,11 @@ float field(vec2 uv, vec2 res, float t) {
 `;
 
 export type DitherBackdropProps = ShaderRest & {
-  /** Peak tone, 0 to 1. Default 0.3 (quiet enough to sit behind text). */
   intensity?: number;
-  /** Feature size; bigger numbers give smaller terrain. Default 1.4. */
   scale?: number;
-  /** Contour lines across the height range. Default 9. */
   lines?: number;
 };
 
-/** Full-box contour terrain. Place in a positioned parent; content goes in a sibling above. */
 export function DitherBackdrop({
   intensity = 0.3,
   scale = 1.4,
