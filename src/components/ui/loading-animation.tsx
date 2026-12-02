@@ -999,7 +999,7 @@ export function LoadingAnimation({
   } = rest;
   React.useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || session) return;
     const options: LoadingAnimationOptions = {
       name,
       role,
@@ -1049,13 +1049,19 @@ export function LoadingAnimation({
   ]);
   if (!session) return <div ref={ref} className={cn("la", className)} style={style} />;
   return (
-    <div className={cn("la la-session-shell", className)} style={style}>
-      <div ref={ref} className="la la-session" aria-hidden="true" />
-      <div className="la-session-status" role="status">
-        <b>{loadingLabel ?? "Checking session"}</b>
-        <div aria-hidden="true" className="la-session-bar" />
+    <div
+      className={cn(
+        "relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-6 text-foreground",
+        className,
+      )}
+      style={style}
+    >
+      <img src="/brand/handoff.svg" alt="" width={112} height={112} />
+      <div className="grid justify-items-center gap-2 text-center" role="status">
+        <span className="text-base font-semibold">Netnut Rotator</span>
+        <span className="text-sm text-muted-foreground">{loadingLabel ?? "Checking session"}</span>
       </div>
-      <p className="la-session-slow" role="status">
+      <p className="la-session-slow text-muted-foreground" role="status">
         Taking longer than usual. Still waiting for the control plane.
       </p>
     </div>

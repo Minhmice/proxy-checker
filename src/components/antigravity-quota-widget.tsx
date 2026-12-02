@@ -452,7 +452,7 @@ export function AntigravityQuotaWidget({
             variant="plain"
             onClick={handleToggle}
             className={cn(
-              "min-h-11 h-auto w-full p-2 flex flex-col items-stretch text-left justify-start transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#FF5B22] focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar whitespace-normal rounded-xl",
+              "dither-hover min-h-11 h-auto w-full p-2 flex flex-col items-stretch text-left justify-start transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.985] cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#FF5B22] focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar whitespace-normal rounded-xl",
               "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:min-h-9! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:flex-row",
               isOpen && sidebarState !== "collapsed" ? "bg-[#181820]" : "hover:bg-[#181820]/70",
             )}
@@ -555,7 +555,7 @@ export function AntigravityQuotaWidget({
                 disabled={refreshing || !canRefresh}
                 aria-busy={refreshing}
                 aria-label={refreshing ? "Refreshing quotas" : "Refresh quotas now"}
-                className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                className="dither-hover h-6 px-1.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-white/[0.04] motion-safe:active:scale-[0.96]"
                 title="Refresh quotas now"
               >
                 <RotateCw
@@ -582,11 +582,21 @@ export function AntigravityQuotaWidget({
                   return (
                     <div
                       key={acc.id}
-                      className="p-1.5 rounded-md border border-[#23232C] bg-[#09090C]/60 hover:bg-[#09090C] transition-colors space-y-1"
+                      style={
+                        {
+                          "--dither-hover-color":
+                            sessionColors.dither === "green"
+                              ? "var(--success)"
+                              : sessionColors.dither === "red"
+                                ? "var(--error)"
+                                : "var(--primary)",
+                        } as React.CSSProperties
+                      }
+                      className="group/popacct dither-hover p-1.5 rounded-md border border-[#23232C] bg-[#09090C]/60 hover:bg-[#09090C] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] space-y-1"
                     >
                       <div className="flex items-center justify-between gap-1 min-w-0">
                         <span
-                          className="truncate text-[11px] font-medium text-sidebar-foreground font-mono"
+                          className="truncate text-[11px] font-medium text-sidebar-foreground font-mono transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/popacct:translate-x-0.5"
                           title={acc.email}
                         >
                           <span className="text-[9px] text-muted-foreground mr-1">
@@ -604,7 +614,7 @@ export function AntigravityQuotaWidget({
                         <div className="flex items-center gap-1 font-mono">
                           <span
                             className={cn(
-                              "px-1 py-0.5 leading-none rounded font-semibold border",
+                              "inline-block origin-left px-1 py-0.5 leading-none rounded font-semibold border transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/popacct:scale-[1.06]",
                               sessionColors.bg,
                               sessionColors.text,
                               sessionColors.border,

@@ -1,6 +1,8 @@
-# Antigravity account rotation and token telemetry dashboard
+# Netnut Rotator
 
-One Node.js app: Next.js dashboard syncing with **9Router**. Track session quotas across Antigravity and Codex accounts, run independent two-account autonomous quota rotation per provider, show real-time model token analytics.
+**Confirm before you switch.** Netnut Rotator is an account rotation console for 9Router. It verifies an eligible replacement before retiring the current account. Operators can check session quota, review handoffs, and compare model token usage and cost in one dashboard.
+
+Open the [logo motion gallery](public/brand/motion.html) directly in a browser, or visit `/brand/motion.html` on the running dashboard. The default collection contains ten diagonal Bayer wipes; the sketch-and-fade, half-turn, and original collections remain available offline.
 
 ## Two-Account Antigravity and Codex Rotation
 

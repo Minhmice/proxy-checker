@@ -6,9 +6,9 @@ import { useAccountQuota } from "@/components/antigravity-quota-widget";
 import { useAuth } from "@/components/auth-provider";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import { DitherCard } from "@/components/dithercn/dither-card";
+import { DitherSwitch } from "@/components/dithercn/dither-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { DitherBar } from "@/components/ui/dither";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updateAntigravityAccountState } from "@/lib/api";
@@ -133,10 +133,15 @@ export function AccountStatusCard() {
                 return (
                   <li
                     key={JSON.stringify([account.routerUrl, account.id])}
-                    style={{ "--row-order": Math.min(index, 8) } as React.CSSProperties}
-                    className="row-enter grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-b border-border/50 py-1.5 text-xs hover:bg-foreground/5"
+                    style={
+                      {
+                        "--row-order": Math.min(index, 8),
+                        "--dither-hover-color": tier ? `var(${tier.color})` : "var(--warning)",
+                      } as React.CSSProperties
+                    }
+                    className="row-enter group/acct dither-hover -mx-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 rounded-md border-b border-border/50 px-1 py-1.5 text-xs transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/acct:translate-x-0.5">
                       <p className="wrap-anywhere font-medium" title={label}>
                         {label}
                       </p>
@@ -145,7 +150,12 @@ export function AccountStatusCard() {
                       </p>
                     </div>
                     <div className="w-24 min-w-0 text-right tabular-nums">
-                      <strong className={cn("font-semibold", tier?.text ?? "text-warning")}>
+                      <strong
+                        className={cn(
+                          "inline-block origin-right font-semibold transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/acct:scale-[1.06]",
+                          tier?.text ?? "text-warning",
+                        )}
+                      >
                         {percent === null ? (
                           <span>
                             <span className="sr-only">Quota </span>Unavailable
@@ -164,13 +174,15 @@ export function AccountStatusCard() {
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-label={`${label} session quota remaining`}
-                          className="relative mt-1 h-1 overflow-hidden rounded-sm"
+                          className="relative mt-1 h-1 overflow-hidden rounded-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/acct:scale-y-[1.45]"
                         >
                           <DitherBar percent={percent} color={tier.color} delay={delay} />
                         </div>
                       )}
                     </div>
-                    <Switch
+                    <DitherSwitch
+                      color="--primary"
+                      className="after:-inset-y-2.5"
                       checked={account.isActive}
                       disabled={
                         !canRefresh ||
@@ -199,7 +211,7 @@ export function AccountStatusCard() {
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button
             variant="outline"
-            className="min-h-11"
+            className="dither-hover min-h-11 transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.97] motion-reduce:transition-none"
             disabled={!canRefresh || refreshing || rotating || Boolean(pending)}
             onClick={() => void refresh()}
           >
@@ -207,7 +219,7 @@ export function AccountStatusCard() {
           </Button>
           <Button
             variant="outline"
-            className="min-h-11"
+            className="dither-hover min-h-11 transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.97] motion-reduce:transition-none"
             disabled={
               !canRefresh ||
               refreshing ||

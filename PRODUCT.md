@@ -1,4 +1,4 @@
-# Product Context — minhmiceProxy
+# Product Context — Netnut Rotator
 
 <!-- impeccable:product-schema 1 -->
 
@@ -12,7 +12,7 @@ Site reliability engineers, network operators, and AI infrastructure developers 
 
 ## Product Purpose
 
-minhmiceProxy is a 9Router quota and token telemetry console. It keeps eligible accounts serving traffic and gives operators one place to check session quota, confirmed account rotation, model token usage, and cost.
+Netnut Rotator is the account rotation console for 9Router operators. It shows which accounts have session quota left, whether a handoff actually completed, and what each model consumed in tokens and cost.
 
 ## Positioning
 

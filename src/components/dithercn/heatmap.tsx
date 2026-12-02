@@ -75,10 +75,10 @@ const PITCH = 5;
 const TOP = 20;
 const MIN_CELL = 2;
 const DIMMED = 0.18;
-const REVEAL_SECONDS = (MOTION.slow + MOTION.base * 2) / 1000;
+const REVEAL_SECONDS = MOTION.base / 1000;
 const REVEAL_STEPS = 30;
 const GLIDE =
-  "transition-[transform,opacity] duration-200 ease-(--ease-out) motion-reduce:transition-none data-[glide=false]:transition-[opacity]";
+  "transition-[transform,opacity] duration-150 ease-(--ease-out-quint) motion-safe:data-[glide=false]:transition-[opacity] motion-reduce:transition-none";
 
 const count = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const longDate = new Intl.DateTimeFormat("en", {
@@ -326,8 +326,7 @@ const squareInked = (x: number, y: number, bucket: number, steps: number) => {
 
 /**
  * Paths in cell units: one faint backing path for every in-range square,
- * then one ink path per bucket. Squares past `reveal` (a 0..1 sweep that
- * runs as a diagonal from the top left) are left out.
+ * then one ink path per bucket. Only the ink follows the diagonal reveal.
  */
 const gridPaths = ({
   squares,
@@ -346,10 +345,10 @@ const gridPaths = ({
   let backing = "";
   const span = columns + rows * 0.8;
   for (const square of squares) {
+    const left = square.column * PITCH;
+    const top = square.row * PITCH;
+    backing += `M${left} ${top}h${SQUARE}v${SQUARE}h${-SQUARE}z`;
     if ((square.column + square.row * 0.8) / span <= reveal) {
-      const left = square.column * PITCH;
-      const top = square.row * PITCH;
-      backing += `M${left} ${top}h${SQUARE}v${SQUARE}h${-SQUARE}z`;
       for (let y = 0; y < SQUARE && square.bucket > 0; y += 1) {
         for (let x = 0; x < SQUARE; x += 1) {
           if (squareInked(x, y, square.bucket, steps)) {
@@ -697,14 +696,16 @@ const Legend = ({
   onHover: (bucket: number | null) => void;
   onLock: (bucket: number | null) => void;
 }) => (
-  <div className="text-muted-foreground mt-3 flex items-center justify-end gap-1.5 font-mono text-[10px]">
+  <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5 text-xs">
     <span className="mr-0.5">Less</span>
     <div
-      className="flex items-center gap-0.5"
+      className="flex max-w-full flex-wrap items-center gap-x-0.5"
       {...(interactive ? { "aria-label": "Levels", role: "group" } : { "aria-hidden": true })}
     >
       {Array.from({ length: steps + 1 }, (_, bucket) => {
-        const swatch = <Swatch bucket={bucket} steps={steps} cell={cell} color={color} />;
+        const swatch = (
+          <Swatch bucket={bucket} steps={steps} cell={Math.min(cell, 4)} color={color} />
+        );
         const dim = focus !== null && focus !== bucket && "opacity-35";
         if (!interactive) {
           return (
@@ -731,7 +732,7 @@ const Legend = ({
               }
             }}
             className={cn(
-              "focus-visible:ring-ring/60 aria-pressed:ring-foreground/40 cursor-pointer rounded-[3px] p-1 transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 aria-pressed:ring-1",
+              "focus-visible:ring-ring/60 aria-pressed:ring-ring/60 grid min-h-11 min-w-6 cursor-pointer place-items-center rounded-sm px-1 outline-none transition-opacity duration-150 ease-(--ease-out-quint) focus-visible:ring-2 aria-pressed:ring-1 motion-reduce:transition-none [&>svg]:transition-transform [&>svg]:duration-150 [&>svg]:ease-(--ease-out-quint) motion-safe:[@media(hover:hover)_and_(pointer:fine)]:hover:[&>svg]:-translate-y-0.5 motion-reduce:[&>svg]:transition-none",
               dim,
             )}
           >
@@ -756,7 +757,7 @@ const AxisLabels = ({
 }) => {
   const pitch = layout.cell * PITCH;
   return (
-    <g aria-hidden="true" className="fill-muted-foreground font-mono text-[10px]">
+    <g className="fill-muted-foreground font-mono text-[10px]">
       {model.columnLabels.map(({ column, text }) => {
         const shown = column - offset;
         return shown >= 0 && shown < layout.columns && shown % layout.labelEvery === 0 ? (
@@ -935,7 +936,7 @@ const Grid = ({
               height={SQUARE * layout.cell + 3}
               rx={1}
               fill="none"
-              className={cn("stroke-foreground", GLIDE)}
+              className={cn("pointer-events-none stroke-primary", GLIDE)}
               strokeWidth={1}
               style={{
                 opacity: visible ? 1 : 0,

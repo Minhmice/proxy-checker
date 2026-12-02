@@ -4,17 +4,17 @@
 
 :root {
   color-scheme: dark;
-  --bg: oklch(0.1 0.005 260);
+  --bg: #07090c;
   --surface: oklch(0.14 0.008 260);
   --surface-raised: oklch(0.18 0.012 260);
   --ink: oklch(0.98 0.005 260);
   --muted: oklch(0.7 0.015 260);
-  --primary: oklch(0.66 0.22 38);
+  --primary: #ff5b22;
   --primary-hover: oklch(0.72 0.23 42);
-  --accent-violet: oklch(0.66 0.22 38);
+  --accent-violet: var(--primary);
   --accent-green: oklch(0.76 0.18 145);
-  --accent-teal: oklch(0.66 0.22 38);
-  --accent-flame: oklch(0.66 0.22 38);
+  --accent-teal: var(--primary);
+  --accent-flame: var(--primary);
   --success: oklch(0.76 0.18 145);
   --warning: oklch(0.78 0.17 75);
   --error: oklch(0.62 0.22 25);
@@ -180,6 +180,11 @@ input {
   animation-delay: calc(var(--row-order, 0) * 70ms + 120ms);
 }
 
+/* Quota provider rows: non-uniform stagger uses inline animationDelay. */
+.quota-row-enter {
+  animation: row-enter 420ms var(--ease-out-quint) both;
+}
+
 /* Live feed row: the tint that marks a just-arrived request, then settles to the row's own state. */
 @keyframes request-flash {
   from {
@@ -192,6 +197,22 @@ input {
 .request-flash[data-large="true"] {
   --flash: var(--warning);
   animation-iteration-count: 2;
+}
+
+@keyframes matrix-idle-roll {
+  from {
+    opacity: 0.78;
+    transform: translateY(1.25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .matrix-idle-roll {
+    animation: matrix-idle-roll 52ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -219,8 +240,8 @@ input {
 
   [data-reveal],
   .row-enter,
+  .quota-row-enter,
   .request-flash {
-    transition: none !important;
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -355,24 +376,6 @@ input {
   background: var(--primary);
 }
 
-/* Logo tile: a Bayer-dithered dark overlay shades it. */
-.flame-logo-core {
-  position: relative;
-  overflow: hidden;
-}
-.flame-logo-core::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-color: #000;
-  opacity: 0.45;
-  -webkit-mask-image: var(--dither-hover-mask);
-  mask-image: var(--dither-hover-mask);
-  -webkit-mask-size: calc(var(--dither-cell) * 4);
-  mask-size: calc(var(--dither-cell) * 4);
-}
-
 /* Click ignition: a stepped blink, not a smooth glow. */
 .flame-flicker-active {
   animation: dither-ignite 0.9s steps(3, end) infinite;
@@ -466,10 +469,41 @@ input {
   mask-size: calc(var(--dither-cell) * 4);
   transition: opacity 150ms var(--ease-out-quart);
 }
-.dither-hover:hover::after,
+@media (hover: hover) and (pointer: fine) {
+  .dither-hover:hover::after {
+    opacity: 0.22;
+  }
+  .group\/row:hover .dither-bar-glint,
+  .group\/acct:hover .dither-bar-glint,
+  .group\/model:hover .dither-bar-glint {
+    animation: dither-bar-glint 650ms var(--ease-out-quart) 1;
+  }
+}
 .dither-hover:focus-visible::after,
 .dither-hover[data-active="true"]::after {
   opacity: 0.22;
+}
+@keyframes dither-bar-glint {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--foreground) 45%, transparent),
+      transparent
+    );
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(260%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--foreground) 45%, transparent),
+      transparent
+    );
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .dither-hover::after {

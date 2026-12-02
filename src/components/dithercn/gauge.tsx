@@ -1,16 +1,17 @@
 "use client";
 
-import { useId, useRef, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ComponentProps, RefObject } from "react";
+import { animate } from "motion/react";
 
 import {
   BloomGroup,
   cssColor,
   DitherPattern,
   FillPattern,
-  MOTION,
   readDitherCell,
   subscribeToTheme,
+  usePrefersReducedMotion,
 } from "@/lib/dither";
 import type { Bloom, DitherColor, DitherMatrix, FillVariant } from "@/lib/dither";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,8 @@ export type GaugeProps = Omit<ComponentProps<"div">, "children"> & {
   matrix?: DitherMatrix;
   /** Cell size in CSS pixels. Default `--dither-cell`. */
   cell?: number;
+  /** Enable interactive hover calibration wave and pointer-proximity arc probe. */
+  interactive?: boolean;
 };
 
 interface Sweep {
@@ -122,6 +125,9 @@ interface Block {
 }
 
 /** The arc: faint track blocks, bloom, then the filled blocks. */
+const GRADIENT_LEVELS = Array.from({ length: 8 }, (_, i) => (9 + i) / 16).filter((l) => l < 1);
+
+/** The arc: faint track blocks, bloom, then the filled blocks. */
 const Arc = ({
   ring,
   blocks,
@@ -133,10 +139,13 @@ const Arc = ({
   color,
   trackColor,
   bloom,
-  animate,
   matrix,
   cellSize,
   prefix,
+  svgRef,
+  blockRefs,
+  bloomRefs,
+  trackRefs,
 }: {
   ring: Ring;
   blocks: readonly Block[];
@@ -148,30 +157,35 @@ const Arc = ({
   color: DitherColor;
   trackColor: DitherColor;
   bloom: Bloom;
-  animate: boolean;
   matrix: DitherMatrix;
   cellSize: number;
   prefix: string;
+  svgRef: RefObject<SVGSVGElement | null>;
+  blockRefs: RefObject<(SVGPathElement | null)[]>;
+  bloomRefs: RefObject<(SVGPathElement | null)[]>;
+  trackRefs: RefObject<(SVGPathElement | null)[]>;
 }) => {
-  const levelFor = (index: number) => Math.max(TAIL_LEVEL, 1 - (active - 1 - index) * HEAD_FALLOFF);
-  const lit = blocks.slice(0, active);
-  const levels = [...new Set(lit.map(({ index }) => levelFor(index)))];
+  const levelFor = (index: number, currentActive: number) =>
+    Math.max(TAIL_LEVEL, 1 - (currentActive - 1 - index) * HEAD_FALLOFF);
   const levelId = (level: number) => `${prefix}-${Math.round(level * 16)}`;
-  const fillOf = (index: number) => {
-    if (index === active - 1 || fill === "solid") {
+  const fillOf = (index: number, currentActive: number) => {
+    if (index === currentActive - 1 || fill === "solid") {
       return cssColor(color);
     }
-    return fill === "gradient" ? `url(#${levelId(levelFor(index))})` : `url(#${prefix}-texture)`;
+    return fill === "gradient"
+      ? `url(#${levelId(levelFor(index, currentActive))})`
+      : `url(#${prefix}-texture)`;
   };
   // The block at the value steps out by a cell, like a needle.
   const head: Ring = { ...ring, outer: ring.outer + cellSize };
-  const pathOf = ({ from, index, to }: Block) => {
-    const partial = index === active - 1 ? filled - index : 1;
+  const pathOf = ({ from, index, to }: Block, currentActive: number, currentFilled: number) => {
+    const partial = index === currentActive - 1 ? currentFilled - index : 1;
     const end = from + (to - from) * clamp01(partial);
-    return sector(index === active - 1 ? head : ring, from, Math.max(end, from + 0.5));
+    return sector(index === currentActive - 1 ? head : ring, from, Math.max(end, from + 0.5));
   };
   return (
     <svg
+      ref={svgRef}
       aria-hidden="true"
       width={size}
       height={height}
@@ -183,7 +197,7 @@ const Arc = ({
           <FillPattern id={`${prefix}-texture`} fill={fill} color={color} cell={cellSize} />
         ) : null}
         {fill === "gradient"
-          ? levels.map((level) => (
+          ? GRADIENT_LEVELS.map((level) => (
               <DitherPattern
                 key={level}
                 id={levelId(level)}
@@ -196,35 +210,51 @@ const Arc = ({
           : null}
       </defs>
       <g
+        className="transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:opacity-80 [@media(hover:hover)_and_(pointer:fine)]:group-hover/gauge:opacity-100"
         style={{
-          fill: `color-mix(in oklab, ${cssColor(trackColor)} 14%, transparent)`,
+          fill: `color-mix(in oklab, ${cssColor(trackColor)} 16%, transparent)`,
         }}
       >
         {blocks.map(({ from, index, to }) => (
-          <path key={index} d={sector(ring, from, to)} />
+          <path
+            key={index}
+            ref={(el) => {
+              trackRefs.current[index] = el;
+            }}
+            d={sector(ring, from, to)}
+          />
         ))}
       </g>
       <BloomGroup bloom={bloom} fill={cssColor(color)}>
-        {lit.map((block) => (
-          <path key={block.index} d={pathOf(block)} />
-        ))}
+        {blocks.map((block) => {
+          const lit = block.index < active;
+          return (
+            <path
+              key={block.index}
+              ref={(el) => {
+                bloomRefs.current[block.index] = el;
+              }}
+              d={lit ? pathOf(block, active, filled) : sector(ring, block.from, block.to)}
+              style={{ opacity: lit ? 1 : 0 }}
+            />
+          );
+        })}
       </BloomGroup>
-      {lit.map((block) => (
-        <path
-          key={block.index}
-          d={pathOf(block)}
-          fill={fillOf(block.index)}
-          shapeRendering="crispEdges"
-          className={cn(
-            animate && "transition-opacity motion-reduce:transition-none starting:opacity-0",
-          )}
-          style={{
-            transitionDelay: `${block.index * 14}ms`,
-            transitionDuration: `${MOTION.base}ms`,
-            transitionTimingFunction: MOTION.ease,
-          }}
-        />
-      ))}
+      {blocks.map((block) => {
+        const lit = block.index < active;
+        return (
+          <path
+            key={block.index}
+            ref={(el) => {
+              blockRefs.current[block.index] = el;
+            }}
+            d={lit ? pathOf(block, active, filled) : sector(ring, block.from, block.to)}
+            fill={lit ? fillOf(block.index, active) : cssColor(color)}
+            shapeRendering="crispEdges"
+            style={{ opacity: lit ? 1 : 0 }}
+          />
+        );
+      })}
     </svg>
   );
 };
@@ -235,11 +265,13 @@ const Reading = ({
   size,
   readout,
   label,
+  readoutRef,
 }: {
   variant: GaugeVariant;
   size: number;
   readout: string;
   label: string;
+  readoutRef: RefObject<HTMLSpanElement | null>;
 }) => (
   <div
     aria-hidden="true"
@@ -250,12 +282,15 @@ const Reading = ({
     style={variant === "half" ? undefined : { top: size / 2 }}
   >
     <span
-      className="text-foreground leading-none font-semibold tracking-tight tabular-nums"
+      ref={readoutRef}
+      className="text-foreground origin-center leading-none font-semibold tracking-tight tabular-nums transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/gauge:scale-[1.05]"
       style={{ fontSize: Math.round(size * 0.15) }}
     >
       {readout}
     </span>
-    <span className="text-muted-foreground mt-1.5 max-w-[80%] truncate text-xs">{label}</span>
+    <span className="text-muted-foreground mt-1.5 max-w-[80%] truncate text-xs transition-colors duration-200 [@media(hover:hover)_and_(pointer:fine)]:group-hover/gauge:text-foreground/90">
+      {label}
+    </span>
   </div>
 );
 
@@ -334,21 +369,252 @@ export const Gauge = ({
   trackColor,
   fill = "gradient",
   bloom = "off",
-  animate = true,
+  animate: animateProp = true,
   matrix = "bayer4",
   cell,
+  interactive = false,
   className,
   style,
   ...props
 }: GaugeProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const blockRefs = useRef<(SVGPathElement | null)[]>([]);
+  const bloomRefs = useRef<(SVGPathElement | null)[]>([]);
+  const trackRefs = useRef<(SVGPathElement | null)[]>([]);
+  const readoutRef = useRef<HTMLSpanElement>(null);
+  const currentValRef = useRef<number | null>(null);
+  const hoverIdxRef = useRef<number | null>(null);
+  const paintFrameRef = useRef<((raw: number) => void) | null>(null);
+  const hasMountedRef = useRef(false);
+  const reducedMotion = usePrefersReducedMotion();
   const cellSize = useCellSize(ref, cell);
   const prefix = `gauge${useId().replaceAll(/[^a-zA-Z0-9]/g, "")}`;
   const clamped = Math.min(max, Math.max(min, value));
   const ratio = clamp01((clamped - min) / Math.max(max - min, 1e-9));
-  const formatter = new Intl.NumberFormat("en-US", format);
+  const formatKey = JSON.stringify(format);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const formatter = useMemo(() => new Intl.NumberFormat("en-US", format), [formatKey]);
   const readout = `${formatter.format(clamped)}${unit}`;
-  const layout = layoutGauge({ cellSize, ratio, segments, size, variant });
+  const layout = useMemo(
+    () => layoutGauge({ cellSize, ratio, segments, size, variant }),
+    [cellSize, ratio, segments, size, variant],
+  );
+
+  useLayoutEffect(() => {
+    const span = Math.max(max - min, 1e-9);
+    const head: Ring = { ...layout.ring, outer: layout.ring.outer + cellSize };
+    const levelId = (level: number) => `${prefix}-${Math.round(level * 16)}`;
+    const fillFor = (index: number, currentActive: number) => {
+      if (index === currentActive - 1 || fill === "solid") {
+        return cssColor(color);
+      }
+      if (fill === "gradient") {
+        const level = Math.max(TAIL_LEVEL, 1 - (currentActive - 1 - index) * HEAD_FALLOFF);
+        return `url(#${levelId(level)})`;
+      }
+      return `url(#${prefix}-texture)`;
+    };
+
+    const paintFrame = (raw: number) => {
+      const val = Math.min(max, Math.max(min, raw));
+      currentValRef.current = val;
+      const r = clamp01((val - min) / span);
+      const filled = r * layout.blocks.length;
+      const active = Math.ceil(filled - 1e-6);
+      const hoverIdx = hoverIdxRef.current;
+
+      if (readoutRef.current) {
+        readoutRef.current.textContent = `${formatter.format(val)}${unit}`;
+      }
+
+      for (const block of layout.blocks) {
+        const el = blockRefs.current[block.index];
+        const bloomEl = bloomRefs.current[block.index];
+        const trackEl = trackRefs.current[block.index];
+        const dist = hoverIdx === null ? 99 : Math.abs(block.index - hoverIdx);
+
+        if (trackEl) {
+          if (hoverIdx !== null && block.index >= active && dist <= 1) {
+            const boostRing: Ring = {
+              ...layout.ring,
+              outer: layout.ring.outer + (dist === 0 ? cellSize * 0.65 : cellSize * 0.25),
+            };
+            trackEl.setAttribute("d", sector(boostRing, block.from, block.to));
+            trackEl.style.opacity = dist === 0 ? "1" : "0.65";
+            trackEl.style.fill =
+              dist === 0
+                ? `color-mix(in oklab, ${cssColor(trackColor ?? color)} 46%, transparent)`
+                : `color-mix(in oklab, ${cssColor(trackColor ?? color)} 28%, transparent)`;
+          } else {
+            trackEl.setAttribute("d", sector(layout.ring, block.from, block.to));
+            trackEl.style.opacity = "";
+            trackEl.style.fill = "";
+          }
+        }
+
+        if (block.index < active) {
+          const partial = block.index === active - 1 ? filled - block.index : 1;
+          const end = block.from + (block.to - block.from) * clamp01(partial);
+          const hoverExtra = dist === 0 ? cellSize * 0.9 : dist === 1 ? cellSize * 0.4 : 0;
+          const targetRing: Ring = {
+            ...layout.ring,
+            outer: (block.index === active - 1 ? head.outer : layout.ring.outer) + hoverExtra,
+          };
+          const d = sector(targetRing, block.from, Math.max(end, block.from + 0.5));
+          if (el) {
+            el.setAttribute("d", d);
+            el.setAttribute("fill", dist === 0 ? cssColor(color) : fillFor(block.index, active));
+            el.style.opacity = "1";
+          }
+          if (bloomEl) {
+            bloomEl.setAttribute("d", d);
+            bloomEl.style.opacity = "1";
+          }
+        } else {
+          if (el) el.style.opacity = "0";
+          if (bloomEl) bloomEl.style.opacity = "0";
+        }
+      }
+    };
+    paintFrameRef.current = paintFrame;
+
+    if (!animateProp || reducedMotion) {
+      hasMountedRef.current = true;
+      paintFrame(clamped);
+      return;
+    }
+
+    const isFirst = !hasMountedRef.current;
+    hasMountedRef.current = true;
+    const from = isFirst ? min : (currentValRef.current ?? clamped);
+
+    paintFrame(from);
+
+    if (!isFirst && Math.abs(clamped - from) < 1e-4) {
+      paintFrame(clamped);
+      return;
+    }
+
+    let controls: { stop: () => void } | undefined;
+    const startSweep = () => {
+      controls = animate(from, clamped, {
+        type: "spring",
+        duration: isFirst ? 0.85 : 0.65,
+        bounce: 0,
+        onUpdate: paintFrame,
+        onComplete: () => paintFrame(clamped),
+      });
+    };
+
+    if (!isFirst && Math.abs(clamped - from) >= 0.1 && readoutRef.current?.animate) {
+      readoutRef.current.animate(
+        [
+          { transform: "scale(1.045)", opacity: 0.85 },
+          { transform: "scale(1)", opacity: 1 },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+      );
+    }
+
+    if (isFirst && size > 64) {
+      const timer = window.setTimeout(startSweep, 90);
+      return () => {
+        window.clearTimeout(timer);
+        controls?.stop();
+      };
+    }
+
+    startSweep();
+    return () => {
+      controls?.stop();
+    };
+  }, [
+    animateProp,
+    cellSize,
+    clamped,
+    color,
+    fill,
+    formatter,
+    layout,
+    max,
+    min,
+    prefix,
+    reducedMotion,
+    size,
+    unit,
+    trackColor,
+  ]);
+
+  const canHoverProbe = () =>
+    interactive &&
+    !reducedMotion &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  const handlePointerEnter = () => {
+    if (!canHoverProbe()) return;
+    const val = currentValRef.current ?? clamped;
+    const r = clamp01((val - min) / Math.max(max - min, 1e-9));
+    const active = Math.ceil(r * layout.blocks.length - 1e-6);
+    for (let i = 0; i < active; i++) {
+      const el = blockRefs.current[i];
+      el?.animate([{ opacity: 1 }, { opacity: 0.48 }, { opacity: 1 }], {
+        duration: 240,
+        delay: Math.min(220, i * 10),
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      });
+    }
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!canHoverProbe() || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const px = ((event.clientX - rect.left) / rect.width) * size;
+    const py = ((event.clientY - rect.top) / rect.height) * layout.height;
+    const dx = px - layout.ring.cx;
+    const dy = py - layout.ring.cy;
+    const distR = Math.hypot(dx, dy);
+
+    if (distR < layout.ring.inner * 0.35 || distR > layout.ring.outer + cellSize * 6) {
+      if (hoverIdxRef.current !== null) {
+        hoverIdxRef.current = null;
+        paintFrameRef.current?.(currentValRef.current ?? clamped);
+      }
+      return;
+    }
+
+    const rawAngle = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    const count = layout.blocks.length;
+    let idx: number | null = null;
+    if (variant === "half") {
+      if (dy <= 16) {
+        const a = Math.min(90, Math.max(-90, rawAngle));
+        idx = Math.min(count - 1, Math.max(0, Math.floor(((a + 90) / 180) * count)));
+      }
+    } else if (variant === "dial") {
+      if (Math.abs(rawAngle) <= 145) {
+        const a = Math.min(135, Math.max(-135, rawAngle));
+        idx = Math.min(count - 1, Math.max(0, Math.floor(((a + 135) / 270) * count)));
+      }
+    } else {
+      const a = (rawAngle + 360) % 360;
+      idx = Math.min(count - 1, Math.max(0, Math.floor((a / 360) * count)));
+    }
+
+    if (idx !== hoverIdxRef.current) {
+      hoverIdxRef.current = idx;
+      paintFrameRef.current?.(currentValRef.current ?? clamped);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (hoverIdxRef.current !== null) {
+      hoverIdxRef.current = null;
+      paintFrameRef.current?.(currentValRef.current ?? clamped);
+    }
+  };
 
   return (
     <div
@@ -359,7 +625,14 @@ export const Gauge = ({
       aria-valuemax={max}
       aria-valuenow={clamped}
       aria-valuetext={readout}
-      className={cn("relative inline-flex flex-col items-center", className)}
+      onPointerEnter={handlePointerEnter}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className={cn(
+        "relative inline-flex flex-col items-center",
+        interactive && "group/gauge cursor-crosshair",
+        className,
+      )}
       style={{ width: size, ...style }}
       {...props}
     >
@@ -375,12 +648,21 @@ export const Gauge = ({
           color={color}
           trackColor={trackColor ?? color}
           bloom={bloom}
-          animate={animate}
           matrix={matrix}
           cellSize={cellSize}
           prefix={prefix}
+          svgRef={svgRef}
+          blockRefs={blockRefs}
+          bloomRefs={bloomRefs}
+          trackRefs={trackRefs}
         />
-        <Reading variant={variant} size={size} readout={readout} label={label} />
+        <Reading
+          variant={variant}
+          size={size}
+          readout={readout}
+          label={label}
+          readoutRef={readoutRef}
+        />
       </div>
       {showRange ? (
         <div

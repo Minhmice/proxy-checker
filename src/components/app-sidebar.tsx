@@ -146,10 +146,11 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               size="lg"
               asChild
-              className="hover:bg-white/[0.04] transition-all group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:justify-center"
+              className="dither-hover hover:bg-white/[0.04] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.98] group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:justify-center"
             >
               <Link
                 href="/"
+                aria-label="Netnut Rotator dashboard"
                 onNavigate={() => {
                   if (isMobile) {
                     setOpenMobile(false);
@@ -158,16 +159,13 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                 }}
                 className="flex items-center gap-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
               >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground font-black text-sm flame-logo-core ring-1 ring-white/15">
-                  <span className="relative z-10">mP</span>
-                </div>
+                <img src="/brand/handoff.svg" alt="" width={36} height={36} className="shrink-0" />
                 <div className="grid flex-1 text-left text-sm leading-tight min-w-0 group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-bold text-white tracking-tight text-[13px]">
-                    minhmiceProxy
+                  <span className="truncate font-semibold text-white tracking-tight text-[13px]">
+                    Netnut Rotator
                   </span>
                   <span className="truncate text-[10px] text-muted-foreground/80 flex items-center gap-1 mt-0.5 font-medium">
-                    <Flame className="size-3 text-[#FFAA00] shrink-0" />
-                    Quota &amp; Token Control
+                    Account rotation for 9Router
                   </span>
                 </div>
               </Link>

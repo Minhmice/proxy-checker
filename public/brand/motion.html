@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Nhịp chuyển giao — Netnut Rotator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #07090c;
+      --surface: #0e1115;
+      --raised: #15191e;
+      --line: #30343a;
+      --ink: #f5f3f0;
+      --muted: #b5b1ac;
+      --orange: #ff5b22;
+      --focus: #ffc4ae;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .shell { width: min(100% - 80px, 1540px); margin: 0 auto; }
+    .masthead {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; }
+    .brand-dot { width: 10px; height: 10px; background: var(--orange); }
+    .masthead-note, .eyebrow, .stage-label, .stage-index, .list-heading, .list-number, .list-tag, .meta-label, .stage-foot, .footer {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+    .masthead-note { color: var(--muted); font-size: 10px; text-align: right; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 36px; padding: 51px 0 33px; }
+    .eyebrow { margin: 0 0 15px; color: var(--orange); font-size: 11px; font-weight: 700; }
+    h1 { margin: 0; font-size: clamp(36px, 4.7vw, 67px); line-height: .98; letter-spacing: -.055em; font-weight: 650; }
+    h1 span { color: var(--muted); }
+    .intro-copy { max-width: 345px; margin: 0 0 3px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); align-items: stretch; gap: 14px; }
+    .showcase { min-width: 0; grid-column: 2; grid-row: 1; }
+    .theater {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: clamp(390px, 42vw, 620px);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .theater::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      width: 67px;
+      height: 2px;
+      background: var(--orange);
+    }
+    .stage-top, .stage-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .stage-top { padding: 23px 25px; }
+    .stage-label, .stage-index, .stage-foot { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .stage-label { display: flex; align-items: center; gap: 9px; }
+    .live-dot { width: 6px; height: 6px; flex: none; background: var(--orange); border-radius: 50%; }
+    .stage-index { color: var(--ink); white-space: nowrap; }
+    .stage-center { display: grid; flex: 1; min-height: 250px; place-items: center; padding: 10px 24px; }
+    .mark-frame { position: relative; display: grid; width: min(45%, 340px); min-width: 190px; aspect-ratio: 1; place-items: center; }
+    .mark-frame::before, .mark-frame::after {
+      content: "";
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      pointer-events: none;
+    }
+    .mark-frame::before { top: 0; left: 0; border-top: 1px solid #53514f; border-left: 1px solid #53514f; }
+    .mark-frame::after { right: 0; bottom: 0; border-right: 1px solid #53514f; border-bottom: 1px solid #53514f; }
+    .mark { display: block; width: 78%; overflow: visible; color: var(--orange); }
+    .mark-core, .jaw { transform-box: view-box; transform-origin: center; }
+    .jaw use { fill: currentColor; }
+    .stage-foot { padding: 19px 25px 22px; }
+    .stage-foot span:last-child { text-align: right; }
+    .readout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 24px;
+      padding: 25px 26px 27px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 0;
+    }
+    .meta-label { margin: 0 0 9px; color: var(--orange); font-size: 10px; font-weight: 700; }
+    .readout h2 { margin: 0; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; letter-spacing: -.04em; font-weight: 650; }
+    .readout p:last-child { max-width: 570px; margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .play-button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      padding: 0 17px;
+      border: 1px solid #66615e;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 650;
+      transition: border-color .18s ease, background-color .18s ease;
+    }
+    .play-button:hover { border-color: var(--orange); background: #1b1918; }
+    .play-icon { display: inline-block; width: 12px; height: 14px; flex: none; }
+    .play-icon[data-state="playing"] { border-left: 3px solid var(--orange); border-right: 3px solid var(--orange); }
+    .play-icon[data-state="paused"] { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid var(--orange); }
+    .sidebar { grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
+    .list-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 18px 19px; border-bottom: 1px solid var(--line); }
+    .list-heading { margin: 0; color: var(--ink); font-size: 10px; font-weight: 700; }
+    .list-count { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .studies { list-style: none; display: grid; gap: 1px; margin: 0; padding: 9px; }
+    .study-button {
+      display: grid;
+      width: 100%;
+      min-height: 46px;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color .18s ease, border-color .18s ease;
+    }
+    .study-button:hover { background: var(--raised); }
+    .study-button[aria-pressed="true"] { border-color: #75402e; background: #251914; }
+    .study-button:focus-visible { position: relative; z-index: 1; outline-offset: -3px; }
+    .list-number { color: var(--muted); font-size: 10px; }
+    .study-button[aria-pressed="true"] .list-number { color: var(--orange); }
+    .list-name { font-size: 13px; font-weight: 600; }
+    .list-tag { color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .sidebar-note { margin: auto 18px 0; padding: 20px 0 21px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .sidebar-note strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 11px; font-weight: 650; }
+    .footer { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 30px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+    /* Each study animates the same two instances of the original jaw. */
+    .theater[data-study="handoff"] .jaw-a { animation: handoff-a 3.8s cubic-bezier(.45, 0, .2, 1) infinite; }
+    .theater[data-study="handoff"] .jaw-b { animation: handoff-b 3.8s cubic-bezier(.45, 0, .2, 1) infinite; }
+    @keyframes handoff-a {
+      0%, 8%, 50%, 100% { transform: translate(0, 0); }
+      27% { transform: translate(-20px, -20px); }
+    }
+    @keyframes handoff-b {
+      0%, 30%, 78%, 100% { transform: translate(0, 0); }
+      54% { transform: translate(20px, 20px); }
+    }
+
+    .theater[data-study="breath"] .jaw-a { animation: breath-a 4.2s ease-in-out infinite; }
+    .theater[data-study="breath"] .jaw-b { animation: breath-b 4.2s ease-in-out infinite; }
+    @keyframes breath-a {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-10px, -10px); }
+    }
+    @keyframes breath-b {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(10px, 10px); }
+    }
+
+    .theater[data-study="orbit"] .jaw-a { animation: orbit-a 5s ease-in-out infinite; }
+    .theater[data-study="orbit"] .jaw-b { animation: orbit-b 5s ease-in-out infinite; }
+    @keyframes orbit-a {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      35% { transform: translate(-9px, -9px) rotate(-12deg); }
+      70% { transform: translate(-5px, -5px) rotate(6deg); }
+    }
+    @keyframes orbit-b {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      35% { transform: translate(9px, 9px) rotate(12deg); }
+      70% { transform: translate(5px, 5px) rotate(-6deg); }
+    }
+
+    .theater[data-study="hinge"] .jaw-a { transform-origin: 12.5% 12.5%; animation: hinge-a 3.6s ease-in-out infinite; }
+    .theater[data-study="hinge"] .jaw-b { transform-origin: 87.5% 87.5%; animation: hinge-b 3.6s ease-in-out infinite; }
+    @keyframes hinge-a {
+      0%, 10%, 60%, 100% { transform: rotate(0deg); }
+      31% { transform: rotate(-13deg); }
+    }
+    @keyframes hinge-b {
+      0%, 35%, 85%, 100% { transform: rotate(0deg); }
+      58% { transform: rotate(-13deg); }
+    }
+
+    .theater[data-study="reveal"] .jaw-a { animation: reveal-a 4.8s ease-in-out infinite; }
+    .theater[data-study="reveal"] .jaw-b { animation: reveal-b 4.8s ease-in-out infinite; }
+    @keyframes reveal-a {
+      0%, 8%, 47%, 100% { clip-path: inset(0 0 0 0); }
+      18% { clip-path: inset(0 100% 0 0); }
+    }
+    @keyframes reveal-b {
+      0%, 40%, 88%, 100% { clip-path: inset(0 0 0 0); }
+      53% { clip-path: inset(0 0 0 100%); }
+    }
+
+    .theater[data-study="signal"] .jaw-a { animation: signal-a 3.2s ease-in-out infinite; }
+    .theater[data-study="signal"] .jaw-b { animation: signal-b 3.2s ease-in-out infinite; }
+    @keyframes signal-a {
+      0%, 12%, 28%, 42%, 100% { opacity: 1; }
+      19%, 35% { opacity: .22; }
+    }
+    @keyframes signal-b {
+      0%, 48%, 64%, 78%, 100% { opacity: 1; }
+      56%, 71% { opacity: .22; }
+    }
+
+    .theater[data-study="half-turn"] .mark-core { animation: half-turn 5.4s cubic-bezier(.65, 0, .2, 1) infinite; }
+    .theater[data-study="half-turn"] .jaw-a { animation: turn-a 5.4s cubic-bezier(.65, 0, .2, 1) infinite; }
+    .theater[data-study="half-turn"] .jaw-b { animation: turn-b 5.4s cubic-bezier(.65, 0, .2, 1) infinite; }
+    @keyframes half-turn {
+      0%, 18% { transform: rotate(0deg); }
+      45%, 68% { transform: rotate(180deg); }
+      95%, 100% { transform: rotate(360deg); }
+    }
+    @keyframes turn-a {
+      0%, 18%, 45%, 68%, 95%, 100% { transform: translate(0, 0); }
+      31%, 81% { transform: translate(-12px, -12px); }
+    }
+    @keyframes turn-b {
+      0%, 18%, 45%, 68%, 95%, 100% { transform: translate(0, 0); }
+      31%, 81% { transform: translate(12px, 12px); }
+    }
+
+    .theater[data-study="scale"] .jaw { transform-box: fill-box; transform-origin: center; }
+    .theater[data-study="scale"] .jaw-a { animation: scale-a 4s cubic-bezier(.5, 0, .2, 1) infinite; }
+    .theater[data-study="scale"] .jaw-b { animation: scale-b 4s cubic-bezier(.5, 0, .2, 1) infinite; }
+    @keyframes scale-a {
+      0%, 8%, 52%, 100% { transform: scale(1); }
+      30% { transform: scale(.65); }
+    }
+    @keyframes scale-b {
+      0%, 34%, 80%, 100% { transform: scale(1); }
+      57% { transform: scale(.65); }
+    }
+
+    .theater[data-study="swing"] .mark-core { animation: swing 4.6s ease-in-out infinite; }
+    .theater[data-study="swing"] .jaw-a { animation: swing-a 4.6s ease-in-out infinite; }
+    .theater[data-study="swing"] .jaw-b { animation: swing-b 4.6s ease-in-out infinite; }
+    @keyframes swing {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-14deg); }
+      75% { transform: rotate(14deg); }
+    }
+    @keyframes swing-a {
+      0%, 50%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, -6px); }
+    }
+    @keyframes swing-b {
+      0%, 50%, 100% { transform: translate(0, 0); }
+      75% { transform: translate(6px, 6px); }
+    }
+
+    .theater[data-study="trace"][data-static="false"] .jaw use {
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linejoin: round;
+      stroke-dasharray: 1;
+    }
+    .theater[data-study="trace"] .jaw-a use { animation: trace-a 5.8s ease-in-out infinite; }
+    .theater[data-study="trace"] .jaw-b use { animation: trace-b 5.8s ease-in-out infinite; }
+    @keyframes trace-a {
+      0%, 8%, 52%, 100% { stroke-dashoffset: 0; fill-opacity: 1; }
+      19% { stroke-dashoffset: 1; fill-opacity: 0; }
+      39% { stroke-dashoffset: 0; fill-opacity: 0; }
+    }
+    @keyframes trace-b {
+      0%, 42%, 90%, 100% { stroke-dashoffset: 0; fill-opacity: 1; }
+      53% { stroke-dashoffset: 1; fill-opacity: 0; }
+      77% { stroke-dashoffset: 0; fill-opacity: 0; }
+    }
+
+    /* Two passes per jaw: draw the perimeter first, then expose the ink inside it. */
+    .jaw .wash { display: none; }
+    #collection { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: 8px; }
+    .theater[data-study^="paper-"] .jaw-b { --lag: var(--second, 0s); }
+    [data-study="paper-capillary"] { --closed: inset(100% 0 0); --mid: inset(60% 0 0); }
+    [data-study="paper-spine"] { --closed: inset(0 50%); --mid: inset(0 30%); }
+    [data-study="paper-rain"] { --closed: circle(0% at 34% 43%); --mid: circle(22% at 34% 43%); --open: circle(150% at 34% 43%); }
+    [data-study="paper-slant"] { --closed: polygon(-110% 0,-90% 0,-110% 100%,-130% 100%); --mid: polygon(-40% 0,65% 0,30% 100%,-60% 100%); --open: polygon(-40% 0,145% 0,110% 100%,-60% 100%); }
+    [data-cut] { --closed: polygon(-12% 0,-6% 0,-74% 100%,-80% 100%); --mid: polygon(-16% 0,96% 0,28% 100%,-84% 100%); --open: polygon(-16% 0,186% 0,118% 100%,-84% 100%); }
+    [data-cut="relay"] .jaw-b { --lag: 1.65s; }
+    [data-cut="reverse"], [data-cut="parallel"] .jaw-b { --closed: polygon(111% 0,116% 0,184% 100%,179% 100%); --mid: polygon(14% 0,116% 0,184% 100%,82% 100%); }
+    [data-cut="seam"] { --closed: polygon(83% 0,85% 0,17% 100%,15% 100%); --mid: polygon(66% 0,102% 0,34% 100%,-2% 100%); }
+    [data-cut="slit"] { --closed: polygon(-12% 0,-6% 0,-74% 100%,-80% 100%); --mid: polygon(58% 0,86% 0,18% 100%,-10% 100%); --open: polygon(178% 0,206% 0,138% 100%,110% 100%); }
+    [data-cut="steps"] { --wash: cut-stops; }
+    [data-cut="tide"] { --wash: cut-tide; }
+    [data-cut="chevron"] { --closed: polygon(-110% 0,-65% 0,-5% 50%,-65% 100%,-110% 100%); --mid: polygon(-110% 0,15% 0,75% 50%,15% 100%,-110% 100%); --open: polygon(-110% 0,110% 0,170% 50%,110% 100%,-110% 100%); }
+    [data-cut="needle"] { --closed: polygon(-12% 0,-9% 0,-77% 100%,-80% 100%); --mid: polygon(78% 0,82% 0,14% 100%,10% 100%); }
+    [data-cut="erase"] { --closed: polygon(-16% 0,186% 0,118% 100%,-84% 100%); --open: polygon(-12% 0,-6% 0,-74% 100%,-80% 100%); --wash: cut-negative; }
+    @keyframes cut-stops {
+      0%, 17%, 100% { clip-path: var(--closed); }
+      40%, 53% { clip-path: var(--mid); }
+      76%, 86% { clip-path: var(--open); }
+    }
+    #timeline { border: 1px solid var(--line); border-top: 0; padding: 20px clamp(16px,3vw,26px); background: var(--surface); }
+    #timeline h3 { margin: 0; }
+    #timeline p { color: var(--muted); font-size: .85rem; margin: 8px 0 14px; }
+    #timeline header, .time-axis { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    #timeline button { color: inherit; font: inherit; cursor: pointer; }
+    #timeline-reset { background: transparent; border: 1px solid var(--line); padding: 8px 12px; }
+    #timeline output, .time-axis { color: var(--muted); font: .78rem ui-monospace, monospace; }
+    #timeline-scrub { display: block; width: 100%; margin: 0; accent-color: var(--orange); height: 32px; }
+    .time-track { position: relative; height: 40px; margin: 0 10px; background: linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat; }
+    .time-key { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); width: 20px; padding: 0; border: 0; background: transparent; touch-action: none; }
+    .time-key::after { content: ''; display: block; margin: auto; width: 9px; height: 9px; background: var(--orange); transform: rotate(45deg); }
+    .time-key:focus-visible, #timeline :focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+    .time-track:before,.time-track:after { position: absolute; content: ''; width: 1px; height: 12px; top: 14px; background: var(--muted); }
+    .time-track:after { right: 0; }
+    @keyframes cut-tide {
+      0%, 18%, 100% { clip-path: var(--closed); } 42% { clip-path: polygon(-16% 0,118% 0,50% 100%,-84% 100%); }
+      55% { clip-path: polygon(-16% 0,75% 0,7% 100%,-84% 100%); } 76%, 85% { clip-path: var(--open); }
+    }
+    @keyframes cut-negative {
+      0%, 16%, 100% { clip-path: var(--closed); } 43% { clip-path: var(--mid); }
+      61%, 73% { clip-path: var(--open); }
+    }
+    :is([data-study="paper-slant"], [data-cut])[data-static="true"] .jaw .wash { display: inline; }
+    :is([data-study="paper-slant"], [data-cut])[data-static="true"] .jaw use:not(.wash) { visibility: hidden; }
+    [data-study="paper-relay"] { --second: 3s; }
+    [data-study="paper-stipple"] { --dash: .012 .026; --pen: 4; }
+    [data-study="paper-twin"] { --dash: .5 .5; --start: .48; --closed: inset(50% 0); --mid: inset(25% 0); }
+    [data-study="paper-tide"] { --wash: tidal-ink; }
+    [data-study="paper-dry"] { --draw: dry-nib; --pen: 2; }
+    [data-study="paper-ghost"] { --draw: tracing-paper; --second: 1s; }
+    @keyframes tidal-ink {
+      0%, 25%, 100% { clip-path: inset(100% 0 0); opacity: .1; }
+      44% { clip-path: inset(36% 0 0); opacity: .68; }
+      54% { clip-path: inset(57% 0 0); opacity: .42; }
+      72%, 81% { clip-path: inset(0); opacity: 1; }
+      92% { clip-path: inset(0); opacity: .28; }
+    }
+    @keyframes dry-nib {
+      0%, 100% { stroke-dashoffset: .98; opacity: .4; }
+      10%, 17% { stroke-dashoffset: .7; opacity: .8; }
+      27%, 33% { stroke-dashoffset: .28; opacity: .95; }
+      42%, 67% { stroke-dashoffset: 0; opacity: 1; }
+      83% { stroke-dashoffset: 0; opacity: .24; }
+    }
+    @keyframes tracing-paper {
+      0%, 100% { stroke-dashoffset: .85; opacity: .38; filter: blur(2px); }
+      24% { stroke-dashoffset: 0; opacity: .72; filter: blur(1.5px); }
+      43%, 65% { stroke-dashoffset: 0; opacity: 1; filter: blur(0); }
+      87% { stroke-dashoffset: 0; opacity: .38; filter: blur(2px); }
+    }
+    .theater[data-cut][data-static="false"] .jaw use:not(.wash),
+    .theater[data-study^="paper-"][data-static="false"] .jaw use:not(.wash),
+    .theater[data-study^="ink-"][data-static="false"] .jaw use:not(.wash) {
+      fill: none; stroke: currentColor; stroke-width: var(--pen, 3); stroke-linejoin: round;
+      stroke-linecap: round; stroke-dasharray: var(--dash, 1);
+      animation: var(--draw, draw-ink) var(--cycle) ease-in-out var(--lag, 0s) infinite both;
+    }
+    .theater[data-cut][data-static="false"] .jaw .wash,
+    .theater[data-study^="paper-"][data-static="false"] .jaw .wash,
+    .theater[data-study^="ink-"][data-static="false"] .jaw .wash {
+      display: inline; animation: var(--wash, spread-ink) var(--cycle) ease-in-out var(--lag, 0s) infinite both;
+    }
+    .theater[data-study^="ink-"] .mark-core {
+      animation: var(--turn, ink-turn) var(--cycle) cubic-bezier(.53,0,.23,1) infinite alternate;
+    }
+    @keyframes draw-ink {
+      0%, 100% { stroke-dashoffset: var(--start, .94); opacity: .48; }
+      23%, 53% { stroke-dashoffset: 0; opacity: 1; }
+      70%, 79% { stroke-dashoffset: 0; opacity: .4; }
+      88% { stroke-dashoffset: 0; opacity: .95; }
+    }
+    @keyframes spread-ink {
+      0%, 28%, 100% { clip-path: var(--closed, inset(0 100% 0 0)); opacity: .08; }
+      44% { clip-path: var(--mid, inset(0 57% 0 0)); opacity: .5; }
+      68%, 80% { clip-path: var(--open, inset(0)); opacity: 1; }
+      91% { clip-path: var(--open, inset(0)); opacity: .22; }
+    }
+    @keyframes ink-turn {
+      0%, 26% { transform: rotate(0); }
+      65%, 100% { transform: rotate(var(--angle, 180deg)); }
+    }
+    [data-study="ink-relay"] .jaw-b { --lag: .65s; }
+    [data-study="ink-register"] { --turn: ink-register; }
+    @keyframes ink-register {
+      0%, 22% { transform: rotate(0); } 40%, 50% { transform: rotate(90deg); }
+      71%, 100% { transform: rotate(180deg); }
+    }
+    [data-study="ink-split"] { --angle: -180deg; }
+    [data-study="ink-split"] .jaw-a { --lift: -15px; }
+    [data-study="ink-split"] .jaw-b { --lift: 15px; }
+    [data-study="ink-split"] .jaw { animation: ink-lift var(--cycle) ease-in-out infinite; }
+    @keyframes ink-lift {
+      0%, 20%, 69%, 100% { transform: translateY(0); }
+      34%, 51% { transform: translateY(var(--lift)); }
+    }
+    [data-study="ink-seal"] { --closed: inset(0 50%); --mid: inset(0 30%); --turn: ink-seal; }
+    @keyframes ink-seal {
+      0%, 22% { transform: scale(1) rotate(0); }
+      40% { transform: scale(.78) rotate(24deg); }
+      60% { transform: scale(.78) rotate(180deg); }
+      72%, 100% { transform: scale(1) rotate(180deg); }
+    }
+    [data-study="ink-canon"] .jaw-b { --lag: 0s; }
+    [data-study="ink-canon"] .jaw-a { --lag: 1.25s; }
+    .theater[data-study="ink-canon"] .mark-core { animation: none; }
+    [data-study="ink-canon"] .jaw { animation: ink-turn var(--cycle) cubic-bezier(.6,0,.24,1) var(--lag) infinite alternate both; }
+    [data-study="ink-canon"] { --angle: -180deg; --closed: inset(100% 0 0); --mid: inset(54% 0 0); }
+    .theater[data-state="paused"] .mark-core, .theater[data-state="paused"] .jaw,
+    .theater[data-state="paused"] .jaw use { animation-play-state: paused !important; }
+
+    .theater[data-static="true"] .mark-core,
+    .theater[data-static="true"] .jaw,
+    .theater[data-static="true"] .jaw use { animation: none !important; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 36px, 600px); }
+      .masthead { min-height: 66px; }
+      .masthead-note { max-width: 125px; font-size: 9px; }
+      .intro { display: block; padding: 37px 0 25px; }
+      .intro-copy { margin-top: 16px; font-size: 13px; }
+      .layout { display: flex; flex-direction: column; }
+      .theater { min-height: 390px; }
+      .mark-frame { width: min(62%, 300px); }
+      .readout { padding: 21px; }
+      .sidebar-note { margin-top: 0; }
+    }
+    @media (max-width: 410px) {
+      .stage-top, .stage-foot { padding-left: 17px; padding-right: 17px; }
+      .stage-foot { font-size: 9px; }
+      .readout { grid-template-columns: 1fr; gap: 19px; }
+      .play-button { justify-self: start; }
+      .footer { display: block; }
+      .footer span { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .study-button, .play-button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Netnut Rotator</div>
+      <div class="masthead-note">Phòng nghiên cứu chuyển động / 01</div>
+    </header>
+
+    <main>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">The Handoff / Motion studies</p>
+          <h1>Nhịp của<br><span>chuyển giao.</span></h1>
+        </div>
+        <p class="intro-copy">Mười cách một mép vát đi qua lưới hạt cam. Hai hàm luôn đứng yên: so hướng cắt, nhịp bàn giao và khoảng mực còn lại sau mỗi lượt.</p>
+      </div>
+
+      <div class="layout">
+        <section class="showcase" aria-label="Sân khấu chuyển động">
+          <div class="theater" id="theater" data-study="handoff" data-state="paused" data-static="true">
+            <div class="stage-top">
+              <div class="stage-label"><span class="live-dot" aria-hidden="true"></span><span id="play-state">Tạm dừng</span></div>
+              <div class="stage-index" id="study-index">01 / 10</div>
+            </div>
+            <div class="stage-center">
+              <div class="mark-frame">
+                <svg class="mark" viewBox="0 0 256 256" role="img" aria-label="Biểu tượng Netnut Rotator với hai hàm đối diện">
+                  <defs>
+                    <path id="jaw-shape" pathLength="1" d="M32 152V88l56-56h112l-32 32h-64l-40 40v16h72l-32 32Z"/>
+                    <!-- 64-cell alpha grid, one-cell contour, dithercn Bayer4 interior. Baked for offline playback. -->
+                    <path id="jaw-dither" shape-rendering="crispEdges" d="M88 32h108v4h-108zM84 36h4v4h-4zM92 36h12v4h-12zM108 36h12v4h-12zM124 36h12v4h-12zM140 36h12v4h-12zM156 36h12v4h-12zM172 36h12v4h-12zM188 36h4v4h-4zM80 40h108v4h-108zM76 44h4v4h-4zM84 44h4v4h-4zM92 44h4v4h-4zM100 44h4v4h-4zM108 44h4v4h-4zM116 44h4v4h-4zM124 44h4v4h-4zM132 44h4v4h-4zM140 44h4v4h-4zM148 44h4v4h-4zM156 44h4v4h-4zM164 44h4v4h-4zM172 44h4v4h-4zM180 44h4v4h-4zM72 48h108v4h-108zM68 52h4v4h-4zM76 52h4v4h-4zM84 52h4v4h-4zM92 52h4v4h-4zM100 52h4v4h-4zM108 52h4v4h-4zM116 52h4v4h-4zM124 52h4v4h-4zM132 52h4v4h-4zM140 52h4v4h-4zM148 52h4v4h-4zM156 52h4v4h-4zM164 52h4v4h-4zM172 52h4v4h-4zM64 56h108v4h-108zM60 60h4v4h-4zM68 60h4v4h-4zM76 60h4v4h-4zM84 60h4v4h-4zM92 60h4v4h-4zM100 60h68v4h-68zM56 64h44v4h-44zM52 68h4v4h-4zM60 68h4v4h-4zM68 68h4v4h-4zM76 68h4v4h-4zM84 68h4v4h-4zM92 68h4v4h-4zM48 72h4v4h-4zM56 72h12v4h-12zM72 72h12v4h-12zM88 72h4v4h-4zM44 76h4v4h-4zM52 76h4v4h-4zM60 76h4v4h-4zM68 76h4v4h-4zM76 76h4v4h-4zM84 76h4v4h-4zM40 80h4v4h-4zM48 80h12v4h-12zM64 80h12v4h-12zM80 80h4v4h-4zM36 84h4v4h-4zM44 84h4v4h-4zM52 84h4v4h-4zM60 84h4v4h-4zM68 84h4v4h-4zM76 84h4v4h-4zM32 88h4v4h-4zM40 88h12v4h-12zM56 88h12v4h-12zM72 88h4v4h-4zM32 92h8v4h-8zM44 92h4v4h-4zM52 92h4v4h-4zM60 92h4v4h-4zM68 92h4v4h-4zM32 96h12v4h-12zM48 96h12v4h-12zM64 96h4v4h-4zM32 100h8v4h-8zM44 100h4v4h-4zM52 100h4v4h-4zM60 100h4v4h-4zM32 104h4v4h-4zM40 104h4v4h-4zM48 104h4v4h-4zM56 104h8v4h-8zM32 108h8v4h-8zM44 108h4v4h-4zM52 108h4v4h-4zM60 108h4v4h-4zM32 112h4v4h-4zM40 112h4v4h-4zM48 112h4v4h-4zM56 112h8v4h-8zM32 116h8v4h-8zM44 116h4v4h-4zM52 116h4v4h-4zM60 116h4v4h-4zM32 120h4v4h-4zM40 120h4v4h-4zM48 120h4v4h-4zM56 120h4v4h-4zM64 120h68v4h-68zM32 124h8v4h-8zM44 124h4v4h-4zM52 124h4v4h-4zM60 124h4v4h-4zM68 124h4v4h-4zM76 124h4v4h-4zM84 124h4v4h-4zM92 124h4v4h-4zM100 124h4v4h-4zM108 124h4v4h-4zM116 124h4v4h-4zM124 124h4v4h-4zM32 128h4v4h-4zM40 128h4v4h-4zM48 128h4v4h-4zM56 128h4v4h-4zM64 128h4v4h-4zM72 128h4v4h-4zM80 128h4v4h-4zM88 128h4v4h-4zM96 128h4v4h-4zM104 128h4v4h-4zM112 128h4v4h-4zM120 128h4v4h-4zM32 132h8v4h-8zM44 132h4v4h-4zM52 132h4v4h-4zM60 132h4v4h-4zM68 132h4v4h-4zM76 132h4v4h-4zM84 132h4v4h-4zM92 132h4v4h-4zM100 132h4v4h-4zM108 132h4v4h-4zM116 132h4v4h-4zM32 136h4v4h-4zM40 136h4v4h-4zM48 136h4v4h-4zM56 136h4v4h-4zM64 136h4v4h-4zM72 136h4v4h-4zM80 136h4v4h-4zM88 136h4v4h-4zM96 136h4v4h-4zM104 136h4v4h-4zM112 136h4v4h-4zM32 140h4v4h-4zM44 140h4v4h-4zM60 140h4v4h-4zM76 140h4v4h-4zM92 140h4v4h-4zM108 140h4v4h-4zM32 144h4v4h-4zM40 144h4v4h-4zM48 144h4v4h-4zM56 144h4v4h-4zM64 144h4v4h-4zM72 144h4v4h-4zM80 144h4v4h-4zM88 144h4v4h-4zM96 144h4v4h-4zM104 144h4v4h-4zM32 148h72v4h-72z"/>
+                  </defs>
+                  <g class="mark-core">
+                    <g class="jaw jaw-a"><use href="#jaw-shape"/><use class="wash" href="#jaw-shape"/></g>
+                    <g class="jaw jaw-b"><g transform="rotate(180 128 128)"><use href="#jaw-shape"/><use class="wash" href="#jaw-shape"/></g></g>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="stage-foot"><span>Hai nửa / một lần chuyển giao</span><span id="study-duration">3,8 giây / chu kỳ</span></div>
+          </div>
+          <div class="readout">
+            <div>
+              <p class="meta-label">Nghiên cứu đang chọn</p>
+              <h2 id="study-name">Chuyển giao</h2>
+              <p id="study-description">Một hàm lùi lại, hàm còn lại tiếp lời. Chuyển động có khoảng nghỉ rõ ràng giữa hai lượt.</p>
+            </div>
+            <button class="play-button" id="play-toggle" type="button" aria-controls="theater">
+              <span class="play-icon" id="play-icon" data-state="paused" aria-hidden="true"></span><span id="play-label">Phát chuyển động</span>
+            </button>
+          </div>
+          <section id="timeline" aria-labelledby="timeline-heading" hidden>
+            <header><h3 id="timeline-heading">Timeline · Hai nấc</h3><button type="button" id="timeline-reset">Đặt lại</button></header>
+            <p>Kéo từng mốc để đổi nhịp. Chọn mốc rồi dùng ← → để chỉnh 0,1 giây. Hai đầu vòng cố định.</p>
+            <div class="time-axis"><label for="timeline-scrub">Xem khung hình</label><output id="timeline-readout" for="timeline-scrub">0,0 / 10,0 s</output></div>
+            <input id="timeline-scrub" type="range" min="0" max="100" step="0.1" value="0">
+            <div id="timeline-tracks"></div>
+            <p id="timeline-info">Chỉnh mốc sẽ tạm dừng tại khung hình đó.</p>
+          </section>
+        </section>
+
+        <aside class="sidebar">
+          <div class="list-top"><label class="list-heading" id="studies-heading" for="collection">Bộ chuyển động</label><select id="collection"><option value="cut">Vát chéo × Dither · 10</option><option value="paper">Ký họa × Mờ nét · 10</option><option value="mix">Bản phối chậm · 05</option><option value="base">Mẫu gốc · 10</option></select></div>
+          <nav aria-labelledby="studies-heading">
+            <ol class="studies" id="studies">
+              <li><button class="study-button" type="button" data-study-button="handoff" data-name="Chuyển giao" data-duration="3,8 giây / chu kỳ" data-description="Một hàm lùi lại, hàm còn lại tiếp lời. Chuyển động có khoảng nghỉ rõ ràng giữa hai lượt." aria-controls="theater" aria-pressed="true"><span class="list-number">01</span><span class="list-name">Chuyển giao</span><span class="list-tag">Đối đáp</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="breath" data-name="Đồng nhịp" data-duration="4,2 giây / chu kỳ" data-description="Hai hàm cùng mở ra rồi trở về, chậm và đều như một nhịp thở." aria-controls="theater" aria-pressed="false"><span class="list-number">02</span><span class="list-name">Đồng nhịp</span><span class="list-tag">Nhịp thở</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="orbit" data-name="Quỹ đạo" data-duration="5 giây / chu kỳ" data-description="Hai hàm xoay ngược chiều quanh cùng một tâm, rồi tìm lại thế cân bằng." aria-controls="theater" aria-pressed="false"><span class="list-number">03</span><span class="list-name">Quỹ đạo</span><span class="list-tag">Đối xoay</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="hinge" data-name="Bản lề" data-duration="3,6 giây / chu kỳ" data-description="Mỗi hàm khẽ mở quanh góc ngoài của mình, lần lượt như hai bản lề." aria-controls="theater" aria-pressed="false"><span class="list-number">04</span><span class="list-name">Bản lề</span><span class="list-tag">Mở / khép</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="reveal" data-name="Mở nét" data-duration="4,8 giây / chu kỳ" data-description="Từng hàm được hé lộ theo hướng đối diện, như hai đường quét trao nhau tín hiệu." aria-controls="theater" aria-pressed="false"><span class="list-number">05</span><span class="list-name">Mở nét</span><span class="list-tag">Quét</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="signal" data-name="Nhịp tín hiệu" data-duration="3,2 giây / chu kỳ" data-description="Hai nhịp sáng ngắn truyền từ hàm này sang hàm kia, không thay đổi hình dáng." aria-controls="theater" aria-pressed="false"><span class="list-number">06</span><span class="list-name">Nhịp tín hiệu</span><span class="list-tag">Sáng / tối</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="half-turn" data-name="Nửa vòng" data-duration="5,4 giây / chu kỳ" data-description="Hai hàm mở khoảng trống, đổi vai qua nửa vòng xoay rồi dừng lại." aria-controls="theater" aria-pressed="false"><span class="list-number">07</span><span class="list-name">Nửa vòng</span><span class="list-tag">Đổi vai</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="scale" data-name="Co giãn" data-duration="4 giây / chu kỳ" data-description="Hai hàm lần lượt thu nhỏ và trở về, tạo một cuộc đối thoại theo tỉ lệ." aria-controls="theater" aria-pressed="false"><span class="list-number">08</span><span class="list-name">Co giãn</span><span class="list-tag">Tỉ lệ</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="swing" data-name="Con lắc" data-duration="4,6 giây / chu kỳ" data-description="Hai hàm lần lượt lùi nhẹ khi cả biểu tượng nghiêng qua lại quanh tâm chung." aria-controls="theater" aria-pressed="false"><span class="list-number">09</span><span class="list-name">Con lắc</span><span class="list-tag">Cân bằng</span></button></li>
+              <li><button class="study-button" type="button" data-study-button="trace" data-name="Ký họa" data-duration="5,8 giây / chu kỳ" data-description="Đường viền lần lượt vẽ lại từng hàm trước khi trở về hình khối đặc." aria-controls="theater" aria-pressed="false"><span class="list-number">10</span><span class="list-name">Ký họa</span><span class="list-tag">Đường nét</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="ink-relay" data-name="Nét tiếp lời" data-seconds="9.6" data-description="Hàm trên đi nét trước. Hàm dưới theo sau một nhịp; màu cam lan từ hai đầu khi cặp nét xoay đổi chỗ." aria-controls="theater"><span class="list-number">01</span><span class="list-name">Nét tiếp lời</span><span class="list-tag">Nối nét</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="ink-register" data-name="Điểm dừng 90°" data-seconds="10.8" data-description="Đường viền dựng đứng rồi dừng tại góc vuông. Mực tràn vào trong khoảng lặng; lượt xoay thứ hai mới khóa logo." aria-controls="theater"><span class="list-number">02</span><span class="list-name">Điểm dừng 90°</span><span class="list-tag">Hai nhịp</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="ink-split" data-name="Khe sáng" data-seconds="10" data-description="Hai nét tách khỏi trục, để lộ một khe tối rộng dần. Cả cặp xoay ngược chiều kim đồng hồ rồi khép lại thành khối." aria-controls="theater"><span class="list-number">03</span><span class="list-name">Khe sáng</span><span class="list-tag">Tách lớp</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="ink-seal" data-name="Con dấu" data-seconds="11.2" data-description="Nét viền thu nhỏ như con dấu nhấc khỏi giấy. Khi hạ xuống sau nửa vòng xoay, màu cam mở từ giữa ra hai mép." aria-controls="theater"><span class="list-number">04</span><span class="list-name">Con dấu</span><span class="list-tag">Ép mực</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="ink-canon" data-name="Nét đuổi" data-seconds="12" data-description="Hàm dưới vẽ và xoay trước. Hàm trên lặp lại cùng đường đi trễ hơn 1,25 giây, để hai vệt mực gặp nhau ở cuối lượt." aria-controls="theater"><span class="list-number">05</span><span class="list-name">Nét đuổi</span><span class="list-tag">Lệch pha</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-capillary" data-name="Mực thấm" data-seconds="9.6" data-description="Nét mảnh đi trước; màu cam dâng chậm từ chân mỗi hàm, đọng lại rồi nhạt đi." aria-controls="theater"><span class="list-number">01</span><span class="list-name">Mực thấm</span><span class="list-tag">Mao dẫn</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-spine" data-name="Sống nét" data-seconds="10" data-description="Một đường mực mở từ sống giữa sang hai mép, để lại viền mảnh khi rút." aria-controls="theater"><span class="list-number">02</span><span class="list-name">Sống nét</span><span class="list-tag">Từ tâm</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-rain" data-name="Giọt loang" data-seconds="11" data-description="Một chấm mực ở khuỷu hàm loang tròn dưới đường bút vừa khép." aria-controls="theater"><span class="list-number">03</span><span class="list-name">Giọt loang</span><span class="list-tag">Tỏa tròn</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-slant" data-name="Vát mực · Dither" data-seconds="9.2" data-description="Viền cam đi nét trước. Một mép vát chéo hé lộ lưới hạt Bayer từ hai phía; hạt thưa dần về cuối mỗi hàm." aria-controls="theater"><span class="list-number">04</span><span class="list-name">Vát mực · Dither</span><span class="list-tag">Cắt chéo</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-relay" data-name="Trao bút" data-seconds="12" data-description="Nửa trên nhận mực trước. Khi nó bắt đầu nhạt, nửa dưới mới kín màu." aria-controls="theater"><span class="list-number">05</span><span class="list-name">Trao bút</span><span class="list-tag">Nối lượt</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-stipple" data-name="Chấm gặp nét" data-seconds="10.4" data-description="Các chấm cam chạy dọc đường bao. Lớp mực bên dưới nối chúng thành một khối." aria-controls="theater"><span class="list-number">06</span><span class="list-name">Chấm gặp nét</span><span class="list-tag">Chấm bút</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-twin" data-name="Hai ngòi" data-seconds="9.8" data-description="Hai đầu bút cách nhau nửa chu vi cùng khép đường bao; mực mở thành một dải ngang." aria-controls="theater"><span class="list-number">07</span><span class="list-name">Hai ngòi</span><span class="list-tag">Song nét</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-tide" data-name="Thủy triều" data-seconds="11.6" data-description="Mực tiến đến nửa hàm, rút nhẹ một lần rồi dâng đầy dưới nét viền." aria-controls="theater"><span class="list-number">08</span><span class="list-name">Thủy triều</span><span class="list-tag">Hai lượt</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-dry" data-name="Bút khô" data-seconds="10.6" data-description="Ngòi bút dừng hai lần ở chỗ gấp trước khi khép nét. Mực phai dần như vệt bút khô." aria-controls="theater"><span class="list-number">09</span><span class="list-name">Bút khô</span><span class="list-tag">Ngắt nét</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="paper-ghost" data-name="Giấy can" data-seconds="12" data-description="Viền mờ hiện trước như giấy can đặt lên bản vẽ. Nét lấy lại độ sắc khi lớp cam lộ ra." aria-controls="theater"><span class="list-number">10</span><span class="list-name">Giấy can</span><span class="list-tag">Dư ảnh</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-relay" data-name="Trao vệt" data-seconds="10.4" data-description="Mép vát đi qua hàm trên trước; hàm dưới giữ nét phác thêm một nhịp rồi nhận hạt cam." aria-controls="theater"><span class="list-number">01</span><span class="list-name">Trao vệt</span><span class="list-tag">Nối lượt</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-reverse" data-name="Lật mép" data-seconds="9.8" data-description="Lưới hạt lộ từ đầu nhọn trở về khuỷu, ngược chiều bản gốc." aria-controls="theater"><span class="list-number">02</span><span class="list-name">Lật mép</span><span class="list-tag">Đảo hướng</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-seam" data-name="Đường ráp" data-seconds="10.8" data-description="Một đường chéo mảnh giữa hàm mở rộng sang cả hai phía như tách hai mép giấy." aria-controls="theater"><span class="list-number">03</span><span class="list-name">Đường ráp</span><span class="list-tag">Từ tâm</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-slit" data-name="Khe đọc" data-seconds="9.6" data-description="Một khe vát hẹp trượt qua khung nét; hạt chỉ hiện trong khe rồi mất ở mép sau." aria-controls="theater"><span class="list-number">04</span><span class="list-name">Khe đọc</span><span class="list-tag">Cửa sổ</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-steps" data-name="Hai nấc" data-seconds="10" data-description="Mép vát mở đến giữa, giữ 1,3 giây, rồi mở hết lớp hạt. Hai hàm cùng nhịp, ngược hướng." aria-controls="theater"><span class="list-number">05</span><span class="list-name">Hai nấc</span><span class="list-tag">Ngắt nhịp</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-tide" data-name="Mực hồi" data-seconds="11.8" data-description="Vệt mực tiến quá khuỷu, rút về một đoạn rồi phủ kín hàm." aria-controls="theater"><span class="list-number">06</span><span class="list-name">Mực hồi</span><span class="list-tag">Rút nhẹ</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-parallel" data-name="Cùng chiều" data-seconds="10" data-description="Hai hàm cùng nhận một lát cắt theo cùng hướng trên màn hình thay vì soi gương." aria-controls="theater"><span class="list-number">07</span><span class="list-name">Cùng chiều</span><span class="list-tag">Đồng hành</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-chevron" data-name="Mũi gấp" data-seconds="10.6" data-description="Hai cạnh vát gặp ở một đỉnh, rạch lưới hạt thành mũi gấp trước khi mở đầy." aria-controls="theater"><span class="list-number">08</span><span class="list-name">Mũi gấp</span><span class="list-tag">Chữ V</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-needle" data-name="Sợi chỉ" data-seconds="11" data-description="Một sợi chéo mảnh đi trước, dừng gần giữa hàm rồi nở thành cả mảng hạt." aria-controls="theater"><span class="list-number">09</span><span class="list-name">Sợi chỉ</span><span class="list-tag">Kéo sợi</span></button></li>
+              <li><button type="button" class="study-button" data-study-button="cut-erase" data-name="Bản âm" data-seconds="12" data-description="Bắt đầu từ khối hạt hoàn chỉnh. Lát vát gạt sạch mực, giữ đường phác rồi đưa hạt trở lại." aria-controls="theater"><span class="list-number">10</span><span class="list-name">Bản âm</span><span class="list-tag">Gạt mực</span></button></li>
+            </ol>
+          </nav>
+          <p class="sidebar-note"><strong>So sánh trong cùng một khung.</strong> Dùng Tab để chọn, hoặc các phím mũi tên để chuyển nhanh giữa những nghiên cứu.</p>
+        </aside>
+      </div>
+      <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+    </main>
+
+    <footer class="footer"><span>Netnut Rotator / The Handoff</span><span>Confirm before you switch.</span></footer>
+  </div>
+
+  <script>
+    (() => {
+      const theater = document.getElementById('theater');
+      const list = document.getElementById('studies');
+      const collection = document.getElementById('collection');
+      const all = Array.from(list.querySelectorAll('[data-study-button]'));
+      let studies;
+      const name = document.getElementById('study-name');
+      const description = document.getElementById('study-description');
+      const index = document.getElementById('study-index');
+      const duration = document.getElementById('study-duration');
+      const state = document.getElementById('play-state');
+      const toggle = document.getElementById('play-toggle');
+      const icon = document.getElementById('play-icon');
+      const label = document.getElementById('play-label');
+      const announcement = document.getElementById('announcement');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let selected = 0;
+      let playing = !reducedMotion.matches;
+
+      const editor = document.querySelector('#timeline');
+      const scrub = document.querySelector('#timeline-scrub');
+      const readout = document.querySelector('#timeline-readout');
+      const info = document.querySelector('#timeline-info');
+      const stepStudy = list.querySelector('[data-study-button="cut-steps"]');
+      const cycleMs = Number(stepStudy.dataset.seconds) * 1000;
+      const seconds = pct => (pct * cycleMs / 100000).toLocaleString('vi-VN', {minimumFractionDigits: 1, maximumFractionDigits: 2});
+      const storageKey = 'netnut:two-stop-timing:v1';
+      const rules = Array.from(document.styleSheets[0].cssRules);
+      const customStyle = document.head.appendChild(document.createElement('style'));
+      const tracks = [['Mực', 'cut-stops', ['Bắt đầu mở','Đến nấc 1','Rời nấc 1','Mở hết','Bắt đầu thu']], ['Viền', 'draw-ink', ['Vẽ xong','Bắt đầu mờ','Chạm độ mờ thấp','Bắt đầu sáng lại','Bắt đầu thu nét']]].map(([title, key, labels]) => {
+        const rule = rules.find(r => r.name === key);
+        const frames = Array.from(rule.cssRules).flatMap(r => r.keyText.split(',').map(p => ({pct: parseFloat(p), css: r.style.cssText}))).sort((a,b) => a.pct-b.pct);
+        return {title, key, labels, frames, times: frames.map(f => f.pct), handles: []};
+      });
+      function validTimes(t, values) {
+        return Array.isArray(values) && values.length === t.frames.length && values[0] === 0 && values.at(-1) === 100 && values.every((v,i) => Number.isInteger(v) && (!i || v > values[i-1]));
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved) && tracks.every((t,i) => validTimes(t,saved[i]))) tracks.forEach((t,i) => t.times = saved[i]);
+      } catch { /* Storage can be unavailable for local files. Editing still works. */ }
+      function applyTiming() {
+        customStyle.textContent = '[data-cut="steps"]{--wash:tuned-cut-stops;--draw:tuned-draw-ink}' + tracks.map(t => `@keyframes tuned-${t.key}{${t.frames.map((f,i) => `${t.times[i]}%{${f.css}}`).join('')}}`).join('');
+        for (const t of tracks) t.handles.forEach((h,j) => {
+          const i=j+1, pct=t.times[i]; h.style.left=pct+'%';
+          h.setAttribute('aria-valuemin',t.times[i-1]+1); h.setAttribute('aria-valuemax',t.times[i+1]-1);
+          h.setAttribute('aria-valuenow',pct); h.setAttribute('aria-valuetext',`${seconds(pct)} giây`);
+          h.title=`${t.labels[j]} · ${seconds(pct)} s`;
+        });
+      }
+      function saveTiming() {
+        try { localStorage.setItem(storageKey, JSON.stringify(tracks.map(t => t.times))); }
+        catch { info.textContent += ' · Chỉ lưu trong phiên này.'; }
+      }
+      function showTime(pct) {
+        scrub.value=pct; readout.value=`${seconds(pct)} / ${seconds(100)} s`;
+        scrub.setAttribute('aria-valuetext',`${seconds(pct)} giây`);
+      }
+      function seek(pct) {
+        playing=false; theater.dataset.static='false'; renderPlayback();
+        for (const a of theater.getAnimations({subtree:true})) a.currentTime=Math.min(pct*cycleMs/100,cycleMs-.001);
+        showTime(pct);
+      }
+      for (const t of tracks) {
+        const row=document.createElement('div'); row.className='time-track'; row.setAttribute('role','group'); row.setAttribute('aria-label',t.title);
+        const caption=document.createElement('strong'); caption.textContent=t.title; document.querySelector('#timeline-tracks').append(caption,row);
+        t.labels.forEach((text,j) => {
+          const i=j+1, h=document.createElement('button'); h.type='button'; h.className='time-key'; h.setAttribute('role','slider'); h.setAttribute('aria-label',`${t.title}: ${text}`); row.append(h); t.handles.push(h);
+          function move(v) {
+            const pct=Math.max(t.times[i-1]+1,Math.min(t.times[i+1]-1,Math.round(v)));
+            if (pct!==t.times[i]) { t.times[i]=pct; applyTiming(); }
+            info.textContent=`${t.title} · ${text}: ${seconds(pct)} s (${pct}%)`; seek(pct);
+          }
+          let startX, startPct;
+          h.onpointerdown=e=>{if (!e.isPrimary || e.button!==0) return; startX=e.clientX; startPct=t.times[i]; h.setPointerCapture(e.pointerId); move(startPct);};
+          h.onpointermove=e=>{if(h.hasPointerCapture(e.pointerId)) move(startPct+(e.clientX-startX)*100/row.clientWidth);};
+          h.onlostpointercapture=saveTiming;
+          h.onkeydown=e=>{const v={ArrowLeft:t.times[i]-1,ArrowRight:t.times[i]+1,Home:0,End:100}[e.key]; if(v!==undefined){e.preventDefault();move(v);saveTiming();}};
+        });
+      }
+      applyTiming();
+      scrub.oninput=()=>seek(Number(scrub.value));
+      document.querySelector('#timeline-reset').onclick=()=>{tracks.forEach(t=>t.times=t.frames.map(f=>f.pct));applyTiming();seek(0);info.textContent='Đã khôi phục mốc mặc định.';saveTiming();};
+      let timer;
+      function syncClock() {
+        clearInterval(timer);
+        if (editor.hidden || !playing || document.hidden) return;
+        const clock=theater.getAnimations({subtree:true})[0];
+        if (clock) timer=setInterval(()=>showTime((clock.currentTime % cycleMs)*100/cycleMs),100);
+      }
+      document.addEventListener('visibilitychange',syncClock);
+      function renderPlayback() {
+        theater.dataset.state = playing ? 'playing' : 'paused';
+        icon.dataset.state = theater.dataset.state;
+        state.textContent = playing ? 'Đang phát' : 'Tạm dừng';
+        label.textContent = playing ? 'Tạm dừng' : 'Phát chuyển động';
+        syncClock();
+      }
+
+      function selectStudy(next) {
+        selected = next;
+        const button = studies[selected];
+        studies.forEach((study, position) => study.setAttribute('aria-pressed', String(position === selected)));
+        theater.dataset.study = button.dataset.studyButton;
+        if (collection.value === 'cut') theater.dataset.cut = button.dataset.studyButton.slice(4);
+        else delete theater.dataset.cut;
+        const fillShape = collection.value === 'cut' || theater.dataset.study === 'paper-slant' ? '#jaw-dither' : '#jaw-shape';
+        theater.querySelectorAll('.wash').forEach(layer => layer.setAttribute('href', fillShape));
+        theater.style.setProperty('--cycle', `${button.dataset.seconds || 0}s`);
+        if (!playing) theater.dataset.static = 'true';
+        name.textContent = button.dataset.name;
+        description.textContent = button.dataset.description;
+        editor.hidden=button!==stepStudy;
+        if (!editor.hidden) description.textContent='Mép vát mở đến giữa, giữ nhịp, rồi phủ kín lớp hạt. Hai hàm cùng nhịp, ngược hướng.';
+        index.textContent = `${String(selected + 1).padStart(2, '0')} / ${String(studies.length).padStart(2, '0')}`;
+        duration.textContent = button.dataset.duration || `${Number(button.dataset.seconds).toLocaleString('vi-VN')} giây / lượt`;
+        for (const animation of theater.getAnimations({ subtree: true })) animation.currentTime = 0;
+        showTime(0); syncClock();
+        announcement.textContent = `Đã chọn ${button.dataset.name}. ${playing ? 'Đang phát.' : 'Đang tạm dừng.'}`;
+      }
+
+      list.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-study-button]');
+        if (button && list.contains(button)) selectStudy(studies.indexOf(button));
+      });
+
+      list.addEventListener('keydown', (event) => {
+        const current = studies.indexOf(event.target.closest('[data-study-button]'));
+        if (current < 0) return;
+        let next;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (current + 1) % studies.length;
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (current - 1 + studies.length) % studies.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = studies.length - 1;
+        else return;
+        event.preventDefault();
+        studies[next].focus();
+        selectStudy(next);
+      });
+
+      toggle.addEventListener('click', () => {
+        playing = !playing;
+        if (playing) theater.dataset.static = 'false';
+        renderPlayback();
+        announcement.textContent = playing ? 'Đang phát chuyển động.' : 'Đã tạm dừng chuyển động.';
+      });
+
+      reducedMotion.addEventListener('change', (event) => {
+        if (!event.matches) return;
+        playing = false;
+        theater.dataset.static = 'true';
+        renderPlayback();
+        announcement.textContent = 'Đã tạm dừng theo cài đặt giảm chuyển động.';
+      });
+
+      function selectCollection() {
+        studies = all.filter(button => {
+          const key = button.dataset.studyButton;
+          const group = key.startsWith('cut-') ? 'cut' : key.startsWith('paper-') ? 'paper' : key.startsWith('ink-') ? 'mix' : 'base';
+          const show = group === collection.value;
+          button.parentElement.hidden = !show;
+          button.setAttribute('aria-pressed', 'false');
+          return show;
+        });
+        const preferred = { cut: 'cut-steps', paper: 'paper-slant' }[collection.value];
+        selectStudy(Math.max(0, studies.findIndex(button => button.dataset.studyButton === preferred)));
+      }
+      collection.addEventListener('change', selectCollection);
+      theater.dataset.static = String(!playing);
+      selectCollection();
+      renderPlayback();
+    })();
+  </script>
+</body>
+</html>

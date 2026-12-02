@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import {
   cssColor,
@@ -10,6 +10,7 @@ import {
   type DitherColor,
   type DitherMatrix,
   type DitherShaderProps,
+  usePrefersReducedMotion,
 } from "@/lib/dither";
 import { cn } from "@/lib/utils";
 
@@ -204,12 +205,25 @@ export function DitherBar({
   delay?: number;
 }) {
   const value = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
+  const reducedMotion = usePrefersReducedMotion();
   const [grown, setGrown] = useState(false);
+  const settled = useRef(false);
   useEffect(() => {
+    if (reducedMotion) {
+      settled.current = true;
+      return;
+    }
     const frame = requestAnimationFrame(() => setGrown(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  const width = grown ? value : 0;
+    const timer = window.setTimeout(() => {
+      settled.current = true;
+    }, delay + 620);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [delay, reducedMotion]);
+  const width = reducedMotion || grown ? value : 0;
+  const activeDelay = settled.current || reducedMotion ? 0 : grown ? delay : 0;
   return (
     <>
       <div
@@ -219,8 +233,11 @@ export function DitherBar({
       />
       <div
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-1000 ease-out motion-reduce:transition-none"
-        style={{ width: `${width}%`, transitionDelay: grown ? `${delay}ms` : "0ms" }}
+        className="absolute inset-0 overflow-hidden transition-transform duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+        style={{
+          transform: `translateX(${width - 100}%)`,
+          transitionDelay: `${activeDelay}ms`,
+        }}
       >
         <div
           className="absolute inset-0"
@@ -241,8 +258,9 @@ export function DitherBar({
               "linear-gradient(90deg, transparent, color-mix(in oklab, var(--background) 70%, transparent), transparent)",
           }}
         />
+        <span className="dither-bar-glint pointer-events-none absolute inset-y-0 left-0 w-1/2 -translate-x-full opacity-0 motion-reduce:hidden" />
         <span
-          className="absolute inset-y-0 right-0 w-0.5 bg-background animate-[bar-tip_1.2s_ease-in-out_infinite] motion-reduce:animate-none"
+          className="dither-bar-tip absolute inset-y-0 right-0 w-0.5 bg-background animate-[bar-tip_1.2s_ease-in-out_infinite] motion-reduce:animate-none"
           style={{ opacity: width > 0 ? 1 : 0 }}
         />
       </div>

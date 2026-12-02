@@ -4,8 +4,8 @@ import "@/components/dashboard-shell.css";
 import { AuthProvider } from "@/components/auth-provider";
 
 export const metadata: Metadata = {
-  title: "Sign in · minhmiceProxy",
-  description: "Secure access to minhmiceProxy control room",
+  title: "Sign in · Netnut Rotator",
+  description: "Sign in to the Netnut Rotator account rotation console.",
 };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

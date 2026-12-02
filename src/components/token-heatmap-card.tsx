@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DitherCard } from "@/components/dithercn/dither-card";
 import { Heatmap } from "@/components/dithercn/heatmap";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatTokens } from "@/components/ninerouter/mini-usage-card";
 
 interface UsageDay {
@@ -60,8 +63,17 @@ export function TokenHeatmapCard() {
 
   const latest = days?.at(-1)?.date;
   const month = latest?.slice(0, 7);
-  const monthly = days?.filter((day) => day.date.startsWith(`${month}-`)) ?? [];
-  const total = monthly.reduce((sum, day) => sum + day.value, 0);
+  let total = 0;
+  let peak = 0;
+  let activeDays = 0;
+  let monthDays = 0;
+  for (const { date, value } of days ?? []) {
+    if (date.slice(0, 7) !== month) continue;
+    monthDays++;
+    total += value;
+    peak = Math.max(peak, value);
+    if (value > 0) activeDays++;
+  }
   const monthLabel = latest
     ? new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(
         new Date(`${latest}T00:00:00Z`),
@@ -69,42 +81,75 @@ export function TokenHeatmapCard() {
     : "";
 
   return (
-    <Card>
+    <DitherCard
+      glow="bottom-right"
+      color="--primary"
+      reach={150}
+      strength={0.22}
+      interactive
+      radius={16}
+      className="min-w-0"
+    >
       <CardHeader className="gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Token activity</h2>
-          <span className="text-xs text-muted-foreground">{monthLabel} · 9Router</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h2 className="text-base font-semibold tracking-tight">Token activity</h2>
+          {monthLabel && <Badge variant="outline">{monthLabel}</Badge>}
         </div>
-        {days && (
-          <p className="text-sm text-muted-foreground">
-            <span className="font-semibold tabular-nums text-foreground">
-              {formatTokens(total)}
-            </span>{" "}
-            tokens this month · {formatTokens(total / Math.max(monthly.length, 1))} per day on
-            average
-          </p>
-        )}
+        <CardDescription className="tabular-nums">
+          {days && (
+            <>
+              <span className="font-medium text-foreground">{formatTokens(total)}</span> tokens this
+              month ·{" "}
+            </>
+          )}
+          9Router
+        </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="@container/activity relative min-w-0">
         {error && (
           <p role="status" className="mb-3 text-sm text-muted-foreground">
-            Unable to refresh 9Router usage{days ? "; showing previous data." : "."}
+            {days
+              ? "Showing last known token activity. Retrying…"
+              : "Token activity unavailable. Retrying…"}
           </p>
         )}
         {days ? (
-          <Heatmap
-            data={days}
-            weeks={6}
-            weekStart={1}
-            color="--primary"
-            unit="tokens"
-            cell={4}
-            animate={false}
-          />
-        ) : (
-          !error && <p className="text-sm text-muted-foreground">Loading token activity…</p>
-        )}
+          <div className="grid items-start gap-4 @min-[27rem]/activity:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Heatmap
+              className="max-w-60"
+              data={days}
+              weeks={6}
+              weekStart={1}
+              color="--primary"
+              unit="tokens"
+              cell={6}
+            />
+            <dl
+              aria-label="Monthly token summary"
+              className="divide-y divide-border border-t border-border @min-[27rem]/activity:mt-5"
+            >
+              {[
+                ["Peak day", `${formatTokens(peak)} tokens`],
+                ["Daily average", `${formatTokens(total / Math.max(monthDays, 1))} tokens`],
+                ["Active days", `${activeDays} / ${monthDays}`],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2.5 text-sm"
+                >
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-mono font-medium tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : !error ? (
+          <div role="status">
+            <span className="sr-only">Loading token activity…</span>
+            <Skeleton className="h-52 max-w-60 motion-reduce:animate-none" />
+          </div>
+        ) : null}
       </CardContent>
-    </Card>
+    </DitherCard>
   );
 }

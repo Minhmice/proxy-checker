@@ -3,7 +3,9 @@
 import * as React from "react";
 import { BarChart3, LogOut, PanelRightOpen, Settings } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./auth-provider";
+import { DitherButton } from "@/components/dithercn/dither-button";
 import { Button } from "@/components/ui/button";
 import { Status, StatusIndicator, StatusLabel } from "@/components/ui/status";
 import { DitherDivider } from "@/components/ui/dither";
@@ -27,6 +29,7 @@ interface TopBarProps {
 
 export function TopBar({ onOperationsClick, operationsOpen }: TopBarProps) {
   const { clearPassword, authenticated, password } = useAuth();
+  const pathname = usePathname();
 
   return (
     <header
@@ -34,12 +37,33 @@ export function TopBar({ onOperationsClick, operationsOpen }: TopBarProps) {
       className="sticky top-0 z-20 flex h-14 3xl:h-[var(--topbar-height,64px)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 sm:px-4 3xl:px-6 backdrop-blur-sm"
     >
       <nav aria-label="Main navigation" className="flex items-center gap-2">
-        <Button asChild variant="plain" size="sm">
-          <Link href="/">Dashboard</Link>
-        </Button>
-        <Button asChild variant="plain" size="sm">
-          <Link href="/settings">Settings</Link>
-        </Button>
+        <DitherButton
+          asChild
+          variant={pathname === "/" ? "filled" : "outline"}
+          color="--primary"
+          size="sm"
+          className="px-2 sm:px-3 aria-[current=page]:text-primary-foreground!"
+        >
+          <Link
+            href="/"
+            aria-label="Netnut Rotator dashboard"
+            aria-current={pathname === "/" ? "page" : undefined}
+          >
+            <img src="/brand/handoff.svg" alt="" width={24} height={24} />
+            Dashboard
+          </Link>
+        </DitherButton>
+        <DitherButton
+          asChild
+          variant={pathname === "/settings" ? "filled" : "outline"}
+          color="--primary"
+          size="sm"
+          className="px-2 sm:px-3 aria-[current=page]:text-primary-foreground!"
+        >
+          <Link href="/settings" aria-current={pathname === "/settings" ? "page" : undefined}>
+            Settings
+          </Link>
+        </DitherButton>
       </nav>
 
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
@@ -115,7 +139,7 @@ export function TopBar({ onOperationsClick, operationsOpen }: TopBarProps) {
                   Minhmice
                 </p>
                 <p className="text-[11px] leading-none text-muted-foreground truncate">
-                  admin@minhmiceproxy.local
+                  Netnut Rotator administrator
                 </p>
               </div>
             </DropdownMenuLabel>

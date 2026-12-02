@@ -1,27 +1,32 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { gsap } from "gsap";
+import { animate } from "motion/react";
 
 const oneDecimal = (value: number) => String(Math.round(value * 10) / 10);
 
 /**
- * Counts up to `value` in step with DitherBar's one second fill. Later changes count from the
- * last shown value, so a refresh nudges the number instead of replaying it. Writes its own text
- * node, so React renders it empty; reduced motion writes the value at once.
+ * Smoothly interpolates to `value` with critically-damped spring physics.
+ * Later changes animate immediately from the current displayed value, so live
+ * refreshes redirect mid-flight without replaying from zero.
  */
 export function CountUp({
   value,
   delay = 0,
   format = oneDecimal,
+  fromInitial = "zero",
 }: {
   value: number;
   /** Milliseconds before the first count from 0. */
   delay?: number;
   format?: (value: number) => string;
+  /** Start at `0` on mount (`"zero"`) or show `value` right away and only animate later updates (`"value"`). */
+  fromInitial?: "zero" | "value";
 }) {
   const node = useRef<HTMLSpanElement>(null);
-  const shown = useRef(0);
+  const shown = useRef(fromInitial === "value" ? value : 0);
+  const hasInitialized = useRef(false);
+
   useLayoutEffect(() => {
     const el = node.current;
     if (!el) return;
@@ -30,21 +35,54 @@ export function CountUp({
       el.textContent = format(next);
     };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      hasInitialized.current = true;
       write(value);
       return;
     }
-    const state = { v: shown.current };
-    write(state.v);
-    const tween = gsap.to(state, {
-      v: value,
-      duration: 1,
-      delay: state.v === 0 ? delay / 1000 : 0,
-      ease: "power2.out",
-      onUpdate: () => write(state.v),
-    });
-    return () => {
-      tween.kill();
+
+    const isFirst = !hasInitialized.current;
+    hasInitialized.current = true;
+
+    if (isFirst && fromInitial === "value") {
+      write(value);
+      return;
+    }
+
+    const start = isFirst ? 0 : shown.current;
+    write(start);
+    if (Math.abs(value - start) < 1e-4) {
+      write(value);
+      return;
+    }
+
+    let controls: { stop: () => void } | undefined;
+    const run = () => {
+      controls = animate(start, value, {
+        type: "spring",
+        duration: isFirst ? 0.62 : 0.5,
+        bounce: 0,
+        onUpdate: write,
+        onComplete: () => write(value),
+      });
     };
-  }, [value, delay, format]);
-  return <span ref={node} className="tabular-nums" />;
+
+    if (isFirst && delay > 0) {
+      const timer = window.setTimeout(run, delay);
+      return () => {
+        window.clearTimeout(timer);
+        controls?.stop();
+      };
+    }
+
+    run();
+    return () => {
+      controls?.stop();
+    };
+  }, [value, delay, format, fromInitial]);
+
+  return (
+    <span ref={node} className="tabular-nums">
+      {format(value)}
+    </span>
+  );
 }

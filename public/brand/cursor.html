@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ con trỏ Contour — Netnut Rotator</title>
+<style>
+  :root { color-scheme: dark; --obsidian:#07090c; --signal:#ff5b22; --ink:#f5f3f0; --muted:#b5b1ac; --line:#30343a; background:var(--obsidian); color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; }
+  main { width:min(1120px,100% - 36px); margin:auto; }
+  header { padding:24px 0; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  header strong { display:flex; align-items:center; gap:10px; }
+  header strong::before { content:""; width:9px; height:9px; background:var(--signal); }
+  header span, footer { color:var(--muted); }
+  .intro { padding:clamp(40px,8vw,96px) 0 30px; }
+  h1,h2,p { margin:0; }
+  h1 { font-size:clamp(2.4rem,7vw,5rem); letter-spacing:-.04em; line-height:1; }
+  .intro p { max-width:59ch; color:var(--muted); margin-top:18px; }
+  .lab { display:grid; grid-template-columns:minmax(275px,1fr) minmax(0,1.85fr); gap:20px; align-items:start; }
+  fieldset { min-width:0; margin:0; padding:0; border:0; }
+  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:600px; overflow:auto; scrollbar-color:#715142 #0e1115; }
+  legend { padding:0 0 10px; color:var(--muted); }
+  label { display:grid; grid-template-columns:auto 32px minmax(0,1fr); align-items:center; gap:6px; min-height:50px; padding:6px; border-top:1px solid var(--line); cursor:pointer; font-size:.86rem; overflow-wrap:anywhere; }
+  label:has(input:checked) { background:#211711; color:#ffb69e; }
+  label:hover { background:#261b16; }
+  input { margin:0; accent-color:var(--signal); }
+  :focus-visible { outline:2px solid var(--signal); outline-offset:3px; }
+  .stage { min-width:0; padding:8px; border:1px solid #ffffff24; border-radius:16px; background:#15191e; }
+  @media(min-width:761px) and (min-height:720px) { .stage { position:sticky; top:12px; } }
+  figure { margin:0; padding:22px; border-radius:10px; background:#0e1115; }
+  figcaption { display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  h2 { font-size:1.5rem; letter-spacing:-.025em; }
+  .metric, output { font: .79rem/1.5 ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; }
+  .metric, figcaption + p { color:var(--muted); }
+  #description { min-height:3.1em; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  #playback { min-height:44px; padding:0 14px; border:1px solid #ffffff40; border-radius:999px; background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+  #playback:hover:not(:disabled) { background:#211711; }
+  #playback:disabled { color:var(--muted); cursor:default; }
+  .specimen { display:grid; grid-template-columns:minmax(0,1fr) auto; place-items:center; min-height:216px; gap:16px; padding:14px 0; }
+  .grid { --cell:6px; width:192px; height:192px; position:relative; outline:1px solid #ffffff40; background-image:linear-gradient(to right,#ffffff16 1px,transparent 1px),linear-gradient(to bottom,#ffffff16 1px,transparent 1px); background-size:var(--cell) var(--cell); }
+  img { display:block; image-rendering:pixelated; }
+  .grid img { width:100%; height:100%; }
+  .origin { position:absolute; left:calc(var(--x) * var(--cell)); top:calc(var(--y) * var(--cell)); width:var(--cell); height:var(--cell); outline:1px solid #fff; box-shadow:0 0 0 2px var(--obsidian); }
+  .actual { display:grid; justify-items:center; gap:6px; color:var(--muted); }
+  .pads { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .pad { display:grid; justify-items:center; align-content:center; gap:10px; min-height:116px; border-radius:10px; background:#101419; color:var(--ink); cursor:var(--cursor,pointer); }
+  .pad.light { background:#f0ebe4; color:#181314; }
+  .pad button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid currentColor; border-radius:50%; background:transparent; color:inherit; cursor:inherit; }
+  .pad button:hover, .pad button:active { background:var(--signal); color:var(--obsidian); }
+  .pad svg { width:19px; height:19px; }
+  output { display:block; min-height:2.6em; padding:9px 5px 0; color:var(--muted); }
+  footer { margin:28px 0; font-size:.875rem; }
+  ::selection { background:var(--signal); color:var(--obsidian); }
+  @media(max-width:760px) { .lab { grid-template-columns:1fr; } .choices { max-height:210px; border-bottom:1px solid var(--line); } header span { font-size:.8rem; text-align:right; } figure { padding:14px; } }
+  @media(max-width:370px) { .grid { --cell:4px; width:128px; height:128px; } .specimen { min-height:156px; } }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Netnut Rotator</strong><span>The Handoff / Cursor studies</span></header>
+  <section class="intro" aria-labelledby="title">
+    <h1 id="title">Bộ con trỏ Contour</h1>
+    <p>28 vai trò, chung nét Contour. Chọn một vai trò rồi rê vào nền thử để xem con trỏ thật ở 32 px.</p>
+  </section>
+  <div class="lab">
+    <fieldset><legend>Vai trò con trỏ · 28 mẫu</legend><div class="choices" id="choices"></div></fieldset>
+    <section class="stage" aria-label="Thử con trỏ">
+      <figure>
+        <figcaption><h2 id="name">Default · Bayer Drift</h2><span class="metric">Bayer 4 × 4</span></figcaption>
+        <p id="description"></p>
+        <div class="specimen">
+          <div class="grid" aria-hidden="true"><img id="large" alt="" width="192" height="192"><span class="origin"></span></div>
+          <div class="actual"><img id="actual" alt="Mẫu ở kích thước thật" width="32" height="32"><span class="metric">32 px</span></div>
+        </div>
+        <div class="controls">
+          <span class="metric">Lưới 32 × 32 · <span id="hotspot">Hotspot (4, 4)</span></span>
+          <button type="button" id="playback">Tạm dừng</button>
+        </div>
+      </figure>
+      <div class="pads">
+        <div class="pad" data-background="tối"><span>Nền tối</span><button type="button" aria-label="Bấm bia trên nền tối"></button></div>
+        <div class="pad light" data-background="sáng"><span>Nền sáng</span><button type="button" aria-label="Bấm bia trên nền sáng"></button></div>
+      </div>
+      <output id="result">Chưa bấm bia.</output>
+    </section>
+  </div>
+  <footer>Con trỏ thật chỉ đổi trong vùng thử sáng/tối. Không thay đổi dashboard.</footer>
+  <noscript>Bật JavaScript để tạo và thử các mẫu con trỏ.</noscript>
+</main>
+<script>
+  const size = 32;
+  const center = [16,16];
+  const corner = [4,4];
+  const styles = getComputedStyle(document.documentElement);
+  const signal = styles.getPropertyValue('--signal').trim();
+  const obsidian = styles.getPropertyValue('--obsidian').trim();
+  const ink = styles.getPropertyValue('--ink').trim();
+  const contour = 'M4 4H7V6H10V8H13V10H16V12H19V14H22V17H16V21H13V24H10V27H4Z M8 12V20H10V17H13V15H11V13H9V12Z';
+  const compactArrow = 'M4 4H7V6H10V8H13V10H16V12H19V15H14V18H11V21H8V24H4Z M8 11V17H10V15H13V13H10V11Z';
+  const move = 'M16 3L21 8H18V14H24V11L29 16L24 21V18H18V24H21L16 29L11 24H14V18H8V21L3 16L8 11V14H14V8H11Z';
+  const resize = 'M16 3L23 10H18V22H23L16 29L9 22H14V10H9Z';
+  const split = 'M16 5L21 10H18V13H14V10H11Z M6 14H26V18H6Z M14 19H18V22H21L16 27L11 22H14Z';
+  const pan = 'M16 3L23 11H9Z';
+  const anchor = 'M16 13L19 16L16 19L13 16Z';
+  const startupRing = 'M24 4H28L31 7V11L28 14H24L21 11V7Z M25 7L24 8V10L25 11H27L28 10V8L27 7Z';
+  const ring = 'M12 5H20L27 12V20L20 27H12L5 20V12Z M13 10L10 13V19L13 22H19L22 19V13L19 10Z';
+  const drift = { name:'Bayer Drift', frames:4, tick:145, shift:true };
+  const orbit = {
+    name:'Bayer Orbit', frames:16, tick:80, ink:'#ffbd9f',
+    tone(_base,x,y,phase) {
+      const angle = Math.atan2(x+.5-center[0],center[1]-y-.5) / (2*Math.PI);
+      const behind = (phase - angle + 1) % 1;
+      return .9 * Math.max(0, 1 - 3*behind);
+    },
+  };
+  const pulse = {
+    name:'Bayer Pulse', frames:16, tick:100,
+    tone(base,_x,_y,phase,isAccent) {
+      return isAccent ? base + .54 * Math.sin(Math.PI*phase)**2 : base;
+    },
+  };
+  const sweep = {
+    name:'Palm Sweep', frames:16, tick:90,
+    tone(base,x,y,phase) {
+      const distance = Math.abs(x + (y-20)*.5 - (3 + 29*phase));
+      return y >= 16 ? base + .67 * Math.max(0,1-distance/3) : base;
+    },
+  };
+  const alternation = {
+    name:'Caret Alternation', frames:16, tick:95,
+    tone(base,_x,y,phase) {
+      const strength = .55 * Math.sin(2*Math.PI*phase);
+      if (y < 8) return base + strength;
+      if (y >= 24) return base - strength;
+      return base;
+    },
+  };
+
+  function turned(shape, ...angles) {
+    const path = new Path2D();
+    for (const angle of angles) path.addPath(new Path2D(shape),new DOMMatrix().translate(16,16).rotate(angle).translate(-16,-16));
+    return path;
+  }
+
+  function role(name, fallback, description, shape, spot = center, accent) {
+    return { name, fallback, description, path:new Path2D(shape), spot, accent:accent && new Path2D(accent) };
+  }
+  function panning(name, fallback, description, ...angles) {
+    const path = turned(pan,...angles);
+    path.addPath(new Path2D(anchor));
+    return role(name,fallback,description,path);
+  }
+
+  const variants = [
+    { ...role('AppStarting','progress','Mũi trỏ vẫn bấm được; chỉ vòng bát giác nhỏ sáng lên rồi dịu xuống.',compactArrow,corner,startupRing), motion:pulse },
+    role('Arrow','default','Mũi tên thông thường; cùng hình với Default.',contour,corner),
+    role('Cross','crosshair','Đặt điểm chính xác tại giao của hai trục.','M14 5H18V14H27V18H18V27H14V18H5V14H14Z'),
+    role('Default','default','Mũi tên Contour, lòng rỗng để ít che nội dung.',contour,corner),
+    { ...role('Hand','pointer','Một vệt hạt quét ngang lòng bàn tay; đầu ngón trỏ đứng yên.','M12 4H16V13H19V15H22V17H26V24L23 28H12L7 22V18H10L12 20Z M14 19V23H16V19Z',[13,4]), motion:sweep },
+    role('Help','help','Trợ giúp theo ngữ cảnh, ký hiệu hỏi nằm cạnh mũi trỏ.',compactArrow,corner,'M22 17H28L30 19V22L26 25V26H23V23L27 20H24V21H21V19Z M23 28H26V31H23Z'),
+    role('HSplit','row-resize','Kéo thanh chia ngang theo trục dọc.',split),
+    { ...role('IBeam','text','Hai thanh ngang sáng luân phiên; trục đặt dấu chèn không đổi.','M8 4H24V8H18V24H24V28H8V24H14V8H8Z'), motion:alternation },
+    role('No','not-allowed','Không cho phép thao tác tại vị trí này.','M11 4H21L28 11V21L21 28H11L4 21V11Z M12 8L10 10L22 22L24 20V12L20 8Z M8 12V20L12 24H20Z'),
+    panning('NoMove2D','all-scroll','Điểm neo cuộn tự động theo cả hai trục.',0,90,180,270),
+    panning('NoMoveHoriz','ew-resize','Điểm neo cuộn tự động theo trục ngang.',90,270),
+    panning('NoMoveVert','ns-resize','Điểm neo cuộn tự động theo trục dọc.',0,180),
+    panning('PanEast','e-resize','Cuộn sang phải.',90),
+    panning('PanNE','ne-resize','Cuộn chéo lên phải.',45),
+    panning('PanNorth','n-resize','Cuộn lên trên.',0),
+    panning('PanNW','nw-resize','Cuộn chéo lên trái.',315),
+    panning('PanSE','se-resize','Cuộn chéo xuống phải.',135),
+    panning('PanSouth','s-resize','Cuộn xuống dưới.',180),
+    panning('PanSW','sw-resize','Cuộn chéo xuống trái.',225),
+    panning('PanWest','w-resize','Cuộn sang trái.',270),
+    role('SizeAll','move','Di chuyển theo mọi hướng.',move),
+    role('SizeNESW','nesw-resize','Đổi kích thước theo đường chéo đông bắc – tây nam.',turned(resize,45)),
+    role('SizeNS','ns-resize','Đổi chiều cao.',resize),
+    role('SizeNWSE','nwse-resize','Đổi kích thước theo đường chéo tây bắc – đông nam.',turned(resize,315)),
+    role('SizeWE','ew-resize','Đổi chiều rộng.',turned(resize,90)),
+    role('UpArrow','n-resize','Mũi tên hướng lên, điểm bấm ở đỉnh.','M16 3L24 11H18V28H14V11H8Z',[16,3]),
+    role('VSplit','col-resize','Kéo thanh chia dọc theo trục ngang.',turned(split,90)),
+    { ...role('WaitCursor','wait','Vòng chờ giữ nguyên dáng; một dải hạt sáng chạy quanh viền theo chiều kim đồng hồ.',ring), motion:orbit },
+  ];
+
+  // Scalar Bayer 4 specialization of dithercn's matrices.ts: same interleaving and midpoint threshold.
+  function threshold(x, y) {
+    let rank = 0;
+    for (let bit = 1; bit < 4; bit *= 2) {
+      const xb = Number(Boolean(x & bit));
+      const yb = Number(Boolean(y & bit));
+      rank = rank * 4 + 2 * (xb ^ yb) + yb;
+    }
+    return (rank + .5) / 16;
+  }
+  const bayer = Array.from({length:16}, (_,i)=>threshold(i % 4, Math.floor(i / 4)));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  function render(variant, frame = 0) {
+    const motion = variant.motion ?? drift;
+    const shift = motion.shift ? frame : 0;
+    const phase = frame / motion.frames;
+    ctx.clearRect(0,0,size,size);
+    function paint(path, isAccent = false) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = obsidian;
+      ctx.lineWidth = 2;
+      ctx.stroke(path);
+      ctx.fillStyle = signal;
+      ctx.fill(path,'evenodd');
+      ctx.save();
+      ctx.clip(path,'evenodd');
+      ctx.fillStyle = motion.ink ?? ink;
+      for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+        const base = !isAccent && variant.spot === corner ? (y-11)/21 : .22 + .36*y/size;
+        const tone = motion.tone ? motion.tone(base,x,y,phase,isAccent) : base;
+        if (tone > bayer[(y % 4) * 4 + (x + shift) % 4]) ctx.fillRect(x,y,1,1);
+      }
+      ctx.restore();
+    }
+    paint(variant.path);
+    if (variant.accent) paint(variant.accent,true);
+    if (variant.spot !== center) {
+      ctx.fillStyle = signal;
+      ctx.fillRect(...variant.spot,1,1);
+    }
+    return canvas.toDataURL();
+  }
+
+  const large = document.querySelector('#large');
+  const actual = document.querySelector('#actual');
+  const origin = document.querySelector('.origin');
+  const hotspot = document.querySelector('#hotspot');
+  const pads = document.querySelector('.pads');
+  const result = document.querySelector('#result');
+  const playback = document.querySelector('#playback');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const stills = variants.map(variant=>render(variant));
+  const clips = new Map();
+  let variantIndex = variants.findIndex(variant=>variant.name === 'Default');
+  let frame = 0;
+  let timer;
+  let paused = false;
+  let shown;
+
+  function show(url) {
+    if (shown === url) return;
+    shown = url;
+    large.src = actual.src = url;
+    const {spot:[x,y],fallback} = variants[variantIndex];
+    pads.style.setProperty('--cursor',`url(${url}) ${x} ${y}, ${fallback}`);
+  }
+
+  function syncPlayback() {
+    clearInterval(timer);
+    playback.disabled = reduced.matches;
+    playback.textContent = reduced.matches ? 'Giảm chuyển động' : paused ? 'Phát tiếp' : 'Tạm dừng';
+    if (reduced.matches) { show(stills[variantIndex]); return; }
+    if (document.hidden) return;
+    const motion = variants[variantIndex].motion ?? drift;
+    if (!clips.has(variantIndex)) {
+      clips.set(variantIndex, Array.from({length:motion.frames},(_,i)=>i ? render(variants[variantIndex],i) : stills[variantIndex]));
+    }
+    const clip = clips.get(variantIndex);
+    show(clip[frame]);
+    if (!paused) timer = setInterval(()=> {
+      frame = (frame + 1) % clip.length;
+      show(clip[frame]);
+    },motion.tick);
+  }
+
+  function select() {
+    const variant = variants[variantIndex];
+    const [x,y] = variant.spot;
+    document.querySelector('#name').textContent = `${variant.name} · ${(variant.motion ?? drift).name}`;
+    document.querySelector('#description').textContent = variant.description;
+    origin.style.setProperty('--x',x);
+    origin.style.setProperty('--y',y);
+    hotspot.textContent = `Hotspot (${x}, ${y})`;
+    shown = undefined;
+    result.textContent = 'Chưa bấm bia.';
+    frame = 0;
+    syncPlayback();
+  }
+
+  const choices = document.querySelector('#choices');
+  variants.forEach(({name},index)=> {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="radio" name="variant" value="${name}"><img alt="" width="32" height="32" src="${stills[index]}"><span>${name}</span>`;
+    const radio = label.querySelector('input');
+    radio.checked = index === variantIndex;
+    radio.addEventListener('change',()=> { variantIndex = index; select(); });
+    choices.append(label);
+  });
+  playback.addEventListener('click',()=> { paused = !paused; syncPlayback(); });
+  reduced.addEventListener('change',syncPlayback);
+  document.addEventListener('visibilitychange',syncPlayback);
+  select();
+  for (const pad of document.querySelectorAll('.pad')) {
+    const button = pad.querySelector('button');
+    button.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v5m0 8v5M1 10h5m8 0h5"/></svg>';
+    button.addEventListener('click',(event)=> {
+      if (!event.detail) { result.textContent = `Đã bấm bia nền ${pad.dataset.background}.`; return; }
+      const box = button.getBoundingClientRect();
+      const dx = Math.round(event.clientX - box.left - box.width/2);
+      const dy = Math.round(event.clientY - box.top - box.height/2);
+      result.textContent = `Nền ${pad.dataset.background}: lệch tâm (${dx}, ${dy}) px.`;
+    });
+  }
+</script>
+</body>
+</html>

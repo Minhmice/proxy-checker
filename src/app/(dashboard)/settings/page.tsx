@@ -29,13 +29,17 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DitherSwitch } from "@/components/dithercn/dither-switch";
+import {
+  DitherTabs,
+  DitherTabsContent,
+  DitherTabsList,
+  DitherTabsTrigger,
+} from "@/components/dithercn/dither-tabs";
 import { Badge } from "@/components/ui/badge";
 import { SpotifyLinkCard } from "@/components/spotify-link-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { motion, useReducedMotion } from "motion/react";
 import {
   fetchSettings,
   testNineRouterConnection,
@@ -152,7 +156,6 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState("ninerouter");
-  const isReduced = useReducedMotion();
   const [savingSection, setSavingSection] = useState<
     "access" | "ninerouter" | "antigravity" | null
   >(null);
@@ -467,7 +470,11 @@ export default function SettingsPage() {
 
   if (loading && !form) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6">
+      <div
+        className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6"
+        role="status"
+        aria-label="Loading settings"
+      >
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -478,8 +485,8 @@ export default function SettingsPage() {
     <TooltipProvider delayDuration={200}>
       <div className="space-y-6 max-w-5xl mx-auto pb-16 text-foreground">
         <div className="pb-4">
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-100">
-            Settings &amp; Configuration
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+            Settings
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
             Configure 9Router endpoints, autonomous Antigravity and Codex account rotation, Git
@@ -503,88 +510,56 @@ export default function SettingsPage() {
           </Alert>
         )}
 
-        <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-          <TabsList className="flex flex-wrap sm:flex-nowrap w-full group-data-[orientation=horizontal]/tabs:h-auto p-1.5 bg-surface border border-border rounded-xl gap-1.5 shadow-sm 3xl:p-2 3xl:max-w-4xl [&>[role=tab]]:h-auto [&>[role=tab]]:min-h-11 sm:[&>[role=tab]]:min-h-9">
-            <TabsTrigger
-              value="ninerouter"
-              className="relative min-w-[130px] flex-1 gap-2 px-3 text-xs sm:text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              {selectedTab === "ninerouter" && (
-                <motion.span
-                  layoutId={isReduced ? undefined : "settings-active-pill"}
-                  className="absolute inset-0 rounded-lg bg-[#FF5B22] shadow-md shadow-[#FF5B22]/25 -z-10"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-              <Server className="size-4 shrink-0" />
+        <DitherTabs
+          value={selectedTab}
+          onValueChange={setSelectedTab}
+          color="--primary"
+          className="gap-6"
+        >
+          <DitherTabsList
+            aria-label="Settings sections"
+            className="grid h-auto w-full grid-cols-2 items-stretch gap-1.5 rounded-xl border border-border bg-surface p-1.5 sm:grid-cols-4 3xl:max-w-4xl 3xl:p-2 [&>[role=tab]]:h-auto [&>[role=tab]]:min-h-11 [&>[role=tab]]:gap-1 [&>[role=tab]]:px-1 [&>[role=tab]]:text-xs/4! [&>[role=tab]]:font-semibold! [&>[role=tab]]:whitespace-normal lg:[&>[role=tab]]:gap-2 lg:[&>[role=tab]]:px-2 lg:[&>[role=tab]]:text-sm/5!"
+          >
+            <DitherTabsTrigger value="ninerouter">
+              <Server className="hidden size-4 shrink-0 lg:block" />
               <span>9Router</span>
               {isSectionDirty("ninerouter") && (
                 <span
-                  className="size-1.5 rounded-full bg-amber-400 ring-2 ring-background animate-pulse"
+                  className="size-1.5 shrink-0 rounded-full bg-amber-400 ring-2 ring-background motion-safe:animate-pulse"
                   title="Unsaved changes in 9Router"
                 />
               )}
-            </TabsTrigger>
+            </DitherTabsTrigger>
 
-            <TabsTrigger
-              value="antigravity"
-              className="relative min-w-[130px] flex-1 gap-2 px-3 text-xs sm:text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              {selectedTab === "antigravity" && (
-                <motion.span
-                  layoutId={isReduced ? undefined : "settings-active-pill"}
-                  className="absolute inset-0 rounded-lg bg-[#FF5B22] shadow-md shadow-[#FF5B22]/25 -z-10"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-              <Cpu className="size-4 shrink-0" />
+            <DitherTabsTrigger value="antigravity">
+              <Cpu className="hidden size-4 shrink-0 lg:block" />
               <span>Antigravity &amp; Codex</span>
               {isSectionDirty("antigravity") && (
                 <span
-                  className="size-1.5 rounded-full bg-amber-400 ring-2 ring-background animate-pulse"
+                  className="size-1.5 shrink-0 rounded-full bg-amber-400 ring-2 ring-background motion-safe:animate-pulse"
                   title="Unsaved changes in Antigravity"
                 />
               )}
-            </TabsTrigger>
+            </DitherTabsTrigger>
 
-            <TabsTrigger
-              value="backup"
-              className="relative min-w-[130px] flex-1 gap-2 px-3 text-xs sm:text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              {selectedTab === "backup" && (
-                <motion.span
-                  layoutId={isReduced ? undefined : "settings-active-pill"}
-                  className="absolute inset-0 rounded-lg bg-[#FF5B22] shadow-md shadow-[#FF5B22]/25 -z-10"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-              <Database className="size-4 shrink-0" />
+            <DitherTabsTrigger value="backup">
+              <Database className="hidden size-4 shrink-0 lg:block" />
               <span>Backup &amp; Git</span>
-            </TabsTrigger>
+            </DitherTabsTrigger>
 
-            <TabsTrigger
-              value="access"
-              className="relative min-w-[130px] flex-1 gap-2 px-3 text-xs sm:text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              {selectedTab === "access" && (
-                <motion.span
-                  layoutId={isReduced ? undefined : "settings-active-pill"}
-                  className="absolute inset-0 rounded-lg bg-[#FF5B22] shadow-md shadow-[#FF5B22]/25 -z-10"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-              <KeyRound className="size-4 shrink-0" />
+            <DitherTabsTrigger value="access">
+              <KeyRound className="hidden size-4 shrink-0 lg:block" />
               <span>Access &amp; Security</span>
               {isSectionDirty("access") && (
                 <span
-                  className="size-1.5 rounded-full bg-amber-400 ring-2 ring-background animate-pulse"
+                  className="size-1.5 shrink-0 rounded-full bg-amber-400 ring-2 ring-background motion-safe:animate-pulse"
                   title="Unsaved changes in Password"
                 />
               )}
-            </TabsTrigger>
-          </TabsList>
+            </DitherTabsTrigger>
+          </DitherTabsList>
 
-          <TabsContent
+          <DitherTabsContent
             value="ninerouter"
             forceMount
             className="data-[state=inactive]:hidden space-y-6"
@@ -749,9 +724,9 @@ export default function SettingsPage() {
                 </div>
               </CardFooter>
             </Card>
-          </TabsContent>
+          </DitherTabsContent>
 
-          <TabsContent
+          <DitherTabsContent
             value="antigravity"
             forceMount
             className="data-[state=inactive]:hidden space-y-6"
@@ -798,14 +773,17 @@ export default function SettingsPage() {
                         >
                           Automatic Account Rotation (Antigravity &amp; Codex)
                         </Label>
-                        <p className="text-xs text-muted-foreground">
+                        <p id="ag-rotator-description" className="text-xs text-muted-foreground">
                           One shared toggle and schedule cover both providers. Each provider rotates
                           its own active account when its session quota reaches the sampled
                           threshold (5–10%) or an account error occurs.
                         </p>
                       </div>
-                      <Switch
+                      <DitherSwitch
                         id="ag-rotator-toggle"
+                        aria-describedby="ag-rotator-description"
+                        color="--primary"
+                        className="after:-inset-y-2.5"
                         checked={form?.antigravityRotatorEnabled ?? true}
                         onCheckedChange={(checked) =>
                           patchForm("antigravityRotatorEnabled", checked)
@@ -895,9 +873,13 @@ export default function SettingsPage() {
                 </Button>
               </CardFooter>
             </Card>
-          </TabsContent>
+          </DitherTabsContent>
 
-          <TabsContent value="backup" forceMount className="data-[state=inactive]:hidden space-y-6">
+          <DitherTabsContent
+            value="backup"
+            forceMount
+            className="data-[state=inactive]:hidden space-y-6"
+          >
             <Card className="shadow-sm">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -1057,9 +1039,13 @@ export default function SettingsPage() {
                 </div>
               </CardFooter>
             </Card>
-          </TabsContent>
+          </DitherTabsContent>
 
-          <TabsContent value="access" forceMount className="data-[state=inactive]:hidden space-y-6">
+          <DitherTabsContent
+            value="access"
+            forceMount
+            className="data-[state=inactive]:hidden space-y-6"
+          >
             <Card className="shadow-sm">
               <CardHeader>
                 <div className="flex items-center gap-2.5">
@@ -1155,8 +1141,8 @@ export default function SettingsPage() {
             </Card>
 
             <SpotifyLinkCard />
-          </TabsContent>
-        </Tabs>
+          </DitherTabsContent>
+        </DitherTabs>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
           <div>

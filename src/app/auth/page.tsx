@@ -160,27 +160,25 @@ export default function AuthPage() {
           />
           <div className="relative z-10 flex flex-1 flex-col gap-8 p-6 sm:p-8 lg:p-12">
             <div className="auth-rise flex items-center gap-3" style={step(0)}>
-              <div className="flame-logo-core grid size-9 place-items-center rounded-[10px] bg-primary font-mono text-xs font-bold text-primary-foreground">
-                <span className="relative z-10">mP</span>
-              </div>
-              <span className="text-sm font-semibold tracking-tight">minhmiceProxy</span>
+              <img src="/brand/handoff.svg" alt="" width={36} height={36} />
+              <span className="text-sm font-semibold tracking-tight">Netnut Rotator</span>
             </div>
 
             <div className="my-auto flex max-w-[46rem] flex-col gap-6 pb-[16%] lg:pb-[18%]">
               <h1 className="text-[clamp(2.25rem,4.3vw,4.25rem)] font-semibold leading-[1.06] tracking-[-0.03em]">
                 <span className="auth-line">
-                  <span style={step(0)}>Two accounts live.</span>
+                  <span style={step(0)}>Confirm before</span>
                 </span>
                 <span className="auth-line text-muted-foreground">
-                  <span style={step(1)}>One verified handoff.</span>
+                  <span style={step(1)}>you switch.</span>
                 </span>
               </h1>
               <p
                 className="auth-rise max-w-[44ch] text-sm leading-relaxed text-muted-foreground sm:text-base"
                 style={step(3)}
               >
-                9Router quota and token telemetry for Antigravity and Codex. An account is switched
-                off only after its replacement is confirmed active.
+                Account rotation for 9Router. The incoming account is confirmed before the outgoing
+                account is retired.
               </p>
             </div>
           </div>

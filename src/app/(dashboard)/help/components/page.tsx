@@ -24,8 +24,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
+import { DitherSwitch } from "@/components/dithercn/dither-switch";
+import {
+  DitherTabs,
+  DitherTabsContent,
+  DitherTabsList,
+  DitherTabsTrigger,
+} from "@/components/dithercn/dither-tabs";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -111,54 +116,46 @@ export default function ComponentShowcasePage() {
             </Badge>
           </div>
           <TextAnimate
-            text="Control Room Component Showcase"
+            text="Netnut Rotator components"
             type="fadeInUp"
             className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mt-1"
           />
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Every library is adapted to the project&apos;s deep navy control-room theme (`oklch`
-            tokens), preserving shadcn accessibility and operational scanability without performance
-            degradation.
+            Controls, telemetry, and motion on the same obsidian canvas as the dashboard.{" "}
+            <a className="text-primary underline underline-offset-4" href="/brand/motion.html">
+              Explore the Handoff loading studies
+            </a>
           </p>
         </div>
       </div>
 
-      <Tabs defaultValue="magic-ui" className="space-y-6">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-border bg-surface-raised p-1.5 shadow-sm group-data-[orientation=horizontal]/tabs:h-auto [&>[role=tab]]:h-auto [&>[role=tab]]:min-h-11 sm:grid-cols-4">
-          <TabsTrigger
-            value="magic-ui"
-            className="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
-          >
+      <DitherTabs defaultValue="magic-ui" color="--primary" className="gap-6">
+        <DitherTabsList
+          aria-label="Component categories"
+          className="grid h-auto w-full grid-cols-2 items-stretch gap-1 rounded-xl border border-border bg-surface-raised p-1.5 sm:grid-cols-4 [&>[role=tab]]:h-auto [&>[role=tab]]:min-h-11 [&>[role=tab]]:px-2 [&>[role=tab]]:text-xs/4! [&>[role=tab]]:font-semibold! sm:[&>[role=tab]]:text-sm/5!"
+        >
+          <DitherTabsTrigger value="magic-ui">
             <Zap className="size-4 shrink-0" />
             <span>Magic UI</span>
-          </TabsTrigger>
+          </DitherTabsTrigger>
 
-          <TabsTrigger
-            value="aceternity"
-            className="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
-          >
+          <DitherTabsTrigger value="aceternity">
             <Sparkles className="size-4 shrink-0" />
             <span>Aceternity UI</span>
-          </TabsTrigger>
+          </DitherTabsTrigger>
 
-          <TabsTrigger
-            value="cult-ui"
-            className="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
-          >
+          <DitherTabsTrigger value="cult-ui">
             <Palette className="size-4 shrink-0" />
             <span>Cult UI</span>
-          </TabsTrigger>
+          </DitherTabsTrigger>
 
-          <TabsTrigger
-            value="21st-dev"
-            className="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
-          >
+          <DitherTabsTrigger value="21st-dev">
             <Layers className="size-4 shrink-0" />
             <span>21st.dev</span>
-          </TabsTrigger>
-        </TabsList>
+          </DitherTabsTrigger>
+        </DitherTabsList>
 
-        <TabsContent value="magic-ui" className="space-y-6">
+        <DitherTabsContent value="magic-ui" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="relative overflow-hidden border-border bg-card shadow-sm flex flex-col justify-between">
               {beamActive && (
@@ -183,7 +180,12 @@ export default function ComponentShowcasePage() {
                     >
                       Effect {beamActive ? "Active" : "Paused"}
                     </Label>
-                    <Switch id="toggle-beam" checked={beamActive} onCheckedChange={setBeamActive} />
+                    <DitherSwitch
+                      id="toggle-beam"
+                      color="--primary"
+                      checked={beamActive}
+                      onCheckedChange={setBeamActive}
+                    />
                   </div>
                 </div>
                 <CardTitle className="text-base font-semibold pt-2">Border Beam Accent</CardTitle>
@@ -197,8 +199,7 @@ export default function ComponentShowcasePage() {
                   • <strong>Stack:</strong> React 19 + Tailwind v4 + `motion/react`.
                 </p>
                 <p>
-                  • <strong>Theme integration:</strong> Colors bound directly to `--primary` (flame
-                  orange) and Obsidian Flame palette tokens.
+                  • <strong>Color:</strong> Signal orange, shared with the Handoff mark.
                 </p>
               </CardContent>
               <CardFooter className="border-t border-border/50 py-3 bg-muted/10 flex items-center justify-between">
@@ -250,9 +251,9 @@ export default function ComponentShowcasePage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+        </DitherTabsContent>
 
-        <TabsContent value="aceternity" className="space-y-6">
+        <DitherTabsContent value="aceternity" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="relative overflow-hidden border-border bg-card shadow-sm flex flex-col justify-between">
               <Spotlight className="-top-20 left-10" fill="oklch(0.78 0.18 145 / 0.15)" />
@@ -332,9 +333,9 @@ export default function ComponentShowcasePage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+        </DitherTabsContent>
 
-        <TabsContent value="cult-ui" className="space-y-6">
+        <DitherTabsContent value="cult-ui" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -343,9 +344,7 @@ export default function ComponentShowcasePage() {
                     <Badge variant="outline" className="font-mono text-[10px]">
                       @cult-ui/halo-card
                     </Badge>
-                    <span className="text-xs text-primary font-semibold">
-                      Obsidian Flame Adaptive
-                    </span>
+                    <span className="text-xs text-primary font-semibold">Handoff palette</span>
                   </div>
                   <h3 className="text-base font-semibold text-foreground mt-1">
                     Halo Card with Border Trail & Ambient Rim
@@ -398,8 +397,7 @@ export default function ComponentShowcasePage() {
 
                   <HaloCardContent>
                     <p className="text-sm text-foreground/90 leading-relaxed">
-                      Header, content, and footer slots share the same gradient rim and frosted
-                      surface adapted to the Obsidian Flame system.
+                      Header, content, and footer share an obsidian surface and a signal-orange rim.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
                       <span className="size-2 rounded-full bg-emerald-400" />
@@ -525,9 +523,9 @@ export default function ComponentShowcasePage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+        </DitherTabsContent>
 
-        <TabsContent value="21st-dev" className="space-y-6">
+        <DitherTabsContent value="21st-dev" className="space-y-6">
           <Card className="border-border bg-card shadow-sm">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -628,8 +626,8 @@ export default function ComponentShowcasePage() {
               </Button>
             </CardFooter>
           </Card>
-        </TabsContent>
-      </Tabs>
+        </DitherTabsContent>
+      </DitherTabs>
     </main>
   );
 }

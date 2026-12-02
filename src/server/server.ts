@@ -384,7 +384,7 @@ async function main() {
   });
 
   server.listen(port, () => {
-    console.log(`minhmiceProxy listening on http://localhost:${port}`);
+    console.log(`Netnut Rotator listening on http://localhost:${port}`);
     if (!shuttingDown) scheduleMaintenance();
   });
 }

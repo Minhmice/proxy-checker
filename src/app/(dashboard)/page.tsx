@@ -1,18 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { TokenUsageCard, TOKEN_USAGE_PERIODS } from "@/components/token-usage-card";
-import { TokenHeatmapCard } from "@/components/token-heatmap-card";
 import { AccountStatusCard } from "@/components/account-status-card";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { AggregateQuotaCard } from "@/components/aggregate-quota-card";
 import { Reveal } from "@/components/ui/reveal";
 import { Contours } from "@/components/dithercn/contours";
+import {
+  DitherTabs,
+  DitherTabsContent,
+  DitherTabsList,
+  DitherTabsTrigger,
+} from "@/components/dithercn/dither-tabs";
 
 export default function DashboardPage() {
   const [period, setPeriod] = useState("today");
+  const panelId = useId();
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
       <Contours
@@ -26,9 +31,14 @@ export default function DashboardPage() {
       />
       <Reveal order={0}>
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="max-w-6xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
-            Usage overview
-          </h1>
+          <div>
+            <h1 className="max-w-6xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+              Usage overview
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Account rotation and usage for 9Router.
+            </p>
+          </div>
           <Button asChild variant="outline" className="min-h-11">
             <a href="https://9router.minhmice.com/dashboard/usage">
               9Router usage history <ArrowUpRight data-icon="inline-end" strokeWidth={1.5} />
@@ -36,44 +46,49 @@ export default function DashboardPage() {
           </Button>
         </header>
       </Reveal>
-      <Reveal order={1}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
+      <DitherTabs
+        value={period}
+        onValueChange={setPeriod}
+        color="--primary"
+        className="min-w-0 gap-5"
+      >
+        <Reveal order={1}>
+          <DitherTabsList
             aria-label="Usage period"
-            className="flex flex-wrap rounded-md border border-border bg-card p-1"
+            className="h-auto gap-0 rounded-xl border border-border bg-card [&>[role=tab]]:min-h-11 [&>[role=tab]]:px-3 [&>[role=tab]]:text-xs/4! [&>[role=tab]]:font-semibold!"
           >
             {TOKEN_USAGE_PERIODS.map((option) => (
-              <Button
+              <DitherTabsTrigger
                 key={option.id}
-                type="button"
-                variant="plain"
-                size="sm"
-                aria-pressed={period === option.id}
-                onClick={() => setPeriod(option.id)}
-                className={cn(
-                  "min-h-11 rounded-sm px-3 text-xs font-semibold transition-[background-color,color,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:active:scale-[0.96] motion-reduce:transition-none",
-                  period === option.id && "bg-primary text-primary-foreground hover:bg-primary/90",
-                )}
+                value={option.id}
+                id={`${panelId}-${option.id}`}
+                aria-controls={panelId}
               >
                 {option.label}
-              </Button>
+              </DitherTabsTrigger>
             ))}
-          </div>
-        </div>
-      </Reveal>
-      <TokenUsageCard
-        period={period}
-        accounts={
-          <div className="grid gap-4">
-            <AccountStatusCard />
-            <AggregateQuotaCard />
-          </div>
-        }
-      />
-      <Reveal order={2}>
-        <TokenHeatmapCard />
-      </Reveal>
+          </DitherTabsList>
+        </Reveal>
+        {/* The periods share one panel so live polling and display controls stay mounted. */}
+        <DitherTabsContent
+          value={period}
+          id={panelId}
+          aria-labelledby={`${panelId}-${period}`}
+          className="min-w-0"
+        >
+          <TokenUsageCard
+            period={period}
+            accounts={
+              <div className="grid gap-4">
+                <div className="contents lg:max-xl:[&>*]:order-1">
+                  <AggregateQuotaCard />
+                </div>
+                <AccountStatusCard />
+              </div>
+            }
+          />
+        </DitherTabsContent>
+      </DitherTabs>
     </div>
   );
 }

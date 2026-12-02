@@ -1,12 +1,12 @@
 ---
-name: minhmiceProxy
-description: Obsidian Flame operator console.
+name: Netnut Rotator
+description: The Handoff — Netnut Rotator operator console.
 colors:
-  canvas: "oklch(0.1 0.005 260)"
+  canvas: "#07090c"
   surface: "oklch(0.14 0.008 260)"
   surface-raised: "oklch(0.18 0.012 260)"
   ink: "oklch(0.98 0.005 260)"
-  primary: "oklch(0.66 0.22 38)"
+  primary: "#ff5b22"
   on-primary: "#07090c"
   success: "oklch(0.76 0.18 145)"
   warning: "oklch(0.78 0.17 75)"
@@ -17,11 +17,21 @@ components:
   card: { backgroundColor: "{colors.surface}", textColor: "{colors.ink}", rounded: "{rounded.card}" }
 ---
 
-# Obsidian Flame
+# Netnut Rotator · The Handoff
 
 ## Overview
 
 Matte surfaces; Bayer dither for structure and data, not decoration.
+
+### Brand: The Handoff
+
+**Netnut Rotator** · Account rotation for 9Router. **Line:** “Confirm before you switch.” Use the line in introductions, not on routine controls. The promise is specific: confirm the incoming account before retiring the outgoing one. It is not an uptime guarantee.
+
+**Voice:** Write like an operator handing over a shift. Name the observed state first, then the next action. Prefer “No eligible standby. Current account retained.” to “Rotation unsuccessful.” Never label a requested change as complete.
+
+**Visual signature:** Two identical open jaws, half a turn apart. Each reaches into the other's open space without touching. Use signal orange (#FF5B22) on obsidian (#07090C); white or black alone also works. Reserve green for verified status, never for the brand itself. Keep dither in telemetry, outside the mark.
+
+**Typesetting:** Set the name exactly as “Netnut Rotator”, in semibold system sans. Keep a gap of at least one jaw thickness around the mark; at 16–24 px use the symbol alone. Use the name beside it on sign-in and in expanded navigation.
 
 Sources: `src/app/globals.css`, `src/components/dashboard-shell.css`, `src/components/ui/`.
 

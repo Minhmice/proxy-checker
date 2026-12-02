@@ -123,7 +123,10 @@ export function RecentRequestsCard() {
           <span className="text-right">In / Out</span>
           <span className="text-right">When</span>
         </div>
-        <DitherScroll label="Recent requests" className="max-h-[min(36vh,22rem)] pb-4">
+        <DitherScroll
+          label="Recent requests"
+          className="max-h-[min(36vh,22rem)] pb-4 lg:max-h-[min(76dvh,44rem)]"
+        >
           {rows === null && !error ? (
             <div aria-hidden="true" className="grid gap-3 px-3 py-3">
               {[0, 1, 2, 3, 4].map((index) => (
@@ -131,7 +134,7 @@ export function RecentRequestsCard() {
               ))}
             </div>
           ) : rows?.length ? (
-            <ul aria-label="Recent requests" className="divide-y divide-border/50">
+            <ul aria-label="Recent requests" className="group/list divide-y divide-border/50">
               {rows.map((row, index) => {
                 const large = isLargeRequest(row);
                 const ok = row.status === "ok" || row.status === "success";
@@ -143,19 +146,29 @@ export function RecentRequestsCard() {
                       {
                         "--row-order": row.fresh ? 0 : Math.min(index, 8),
                         animationDelay: row.fresh ? "0ms" : undefined,
+                        "--dither-hover-color": large
+                          ? "var(--warning)"
+                          : ok
+                            ? "var(--success)"
+                            : "var(--error)",
                       } as React.CSSProperties
                     }
                     className={cn(
                       COLUMNS,
-                      "row-enter py-2.5 text-xs transition-colors duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:bg-white/[0.025]",
+                      "row-enter group/req dither-hover rounded-md py-2.5 text-xs transition-[opacity,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/list:[&:not(:hover)]:opacity-65",
                       row.fresh && "request-flash",
                       large && "bg-warning/10",
                     )}
                   >
-                    <span className={cn("size-1.5 rounded-full", ok ? "bg-success" : "bg-error")}>
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:scale-125",
+                        ok ? "bg-success" : "bg-error",
+                      )}
+                    >
                       <span className="sr-only">{ok ? "Succeeded" : "Failed"}</span>
                     </span>
-                    <span className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+                    <span className="col-span-2 flex min-w-0 items-center gap-2 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:translate-x-0.5 sm:col-span-1">
                       <span
                         className="wrap-anywhere font-mono text-zinc-200 sm:truncate"
                         title={row.model}
@@ -169,7 +182,7 @@ export function RecentRequestsCard() {
                       )}
                     </span>
                     <span
-                      className="col-start-2 flex items-center gap-2 whitespace-nowrap tabular-nums sm:col-start-auto sm:justify-end"
+                      className="col-start-2 flex origin-right items-center gap-2 whitespace-nowrap tabular-nums transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:scale-[1.04] sm:col-start-auto sm:justify-end"
                       title={`${row.promptTokens.toLocaleString()} in, ${row.completionTokens.toLocaleString()} out`}
                     >
                       <span
@@ -181,14 +194,22 @@ export function RecentRequestsCard() {
                         {row.promptTokens >= 100_000
                           ? formatTokens(row.promptTokens)
                           : row.promptTokens.toLocaleString()}
-                        <ArrowUp aria-label="input" className="size-3" strokeWidth={1.5} />
+                        <ArrowUp
+                          aria-label="input"
+                          className="size-3 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:-translate-y-0.5"
+                          strokeWidth={1.5}
+                        />
                       </span>
                       <span className="inline-flex items-center text-success">
                         {row.completionTokens.toLocaleString()}
-                        <ArrowDown aria-label="output" className="size-3" strokeWidth={1.5} />
+                        <ArrowDown
+                          aria-label="output"
+                          className="size-3 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:translate-y-0.5"
+                          strokeWidth={1.5}
+                        />
                       </span>
                     </span>
-                    <span className="text-right whitespace-nowrap tabular-nums text-muted-foreground">
+                    <span className="text-right whitespace-nowrap tabular-nums text-muted-foreground transition-colors duration-200 [@media(hover:hover)_and_(pointer:fine)]:group-hover/req:text-foreground/80">
                       {formatAgo(row.timestamp, now)}
                     </span>
                   </li>

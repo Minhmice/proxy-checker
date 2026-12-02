@@ -1,5 +1,5 @@
 {
-  "name": "minhmiceproxy",
+  "name": "netnut-rotator",
   "private": true,
   "engines": {
     "node": ">=22.0.0"

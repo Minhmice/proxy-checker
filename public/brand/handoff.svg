@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Netnut Rotator — The Handoff</title>
+  <rect width="256" height="256" rx="48" fill="#07090C"/>
+  <g fill="#FF5B22">
+    <path d="M32 152V88l56-56h112l-32 32h-64l-40 40v16h72l-32 32Z"/>
+    <path transform="rotate(180 128 128)" d="M32 152V88l56-56h112l-32 32h-64l-40 40v16h72l-32 32Z"/>
+  </g>
+</svg>

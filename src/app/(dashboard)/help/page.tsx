@@ -9,7 +9,7 @@ export default function HelpPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Help &amp; Operations Reference</h1>
           <p className="text-sm text-muted-foreground">
-            Runbook for router synchronization, account quota rotation, and telemetry.
+            Netnut Rotator runbook for router sync, account handoffs, and telemetry.
           </p>
         </div>
         <nav aria-label="Quick routes" className="flex flex-wrap gap-2">
@@ -21,6 +21,9 @@ export default function HelpPage() {
           </Button>
           <Button asChild variant="secondary" size="sm" className="min-h-[44px]">
             <Link href="/help/components">UI Components</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="min-h-[44px]">
+            <a href="/brand/motion.html">Logo motion</a>
           </Button>
         </nav>
       </header>

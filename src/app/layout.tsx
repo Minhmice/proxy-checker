@@ -5,8 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { MockBootstrap } from "@/components/mock-bootstrap";
 export const metadata: Metadata = {
-  title: "minhmiceProxy",
-  description: "Antigravity account rotation and token telemetry dashboard",
+  title: "Netnut Rotator",
+  description: "Account rotation, session quota, and model usage for 9Router operators.",
+  icons: { icon: { url: "/brand/handoff.svg", type: "image/svg+xml" } },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
