@@ -1,10 +1,10 @@
 {
-  "lastRunAt": 1797531586102,
+  "lastRunAt": 1797533386332,
   "lastRotationAt": 1797529785106,
   "running": false,
   "totalAccounts": 14,
   "activeCount": 2,
-  "totalSessionQuotaPercentage": 139,
+  "totalSessionQuotaPercentage": 31,
   "maxPossiblePercentage": 1400,
   "accounts": [
     {
@@ -19,7 +19,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531584770,
+      "lastCheckedAt": 1797533385036,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 1,
       "lastActivatedAt": 1796707325091
@@ -36,7 +36,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585075,
+      "lastCheckedAt": 1797533384976,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 3,
       "lastActivatedAt": 1797526179659
@@ -53,7 +53,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585402,
+      "lastCheckedAt": 1797533385720,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -70,7 +70,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585752,
+      "lastCheckedAt": 1797533385974,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -87,7 +87,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531586101,
+      "lastCheckedAt": 1797533386327,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -104,7 +104,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585801,
+      "lastCheckedAt": 1797533386012,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -121,7 +121,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585220,
+      "lastCheckedAt": 1797533385153,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -132,13 +132,13 @@
       "email": "vttpazivn@gmail.com",
       "name": "vttpazivn@gmail.com",
       "isActive": true,
-      "sessionPercentage": 62,
+      "sessionPercentage": 21,
       "weeklyPercentage": 0,
       "resetAt": "2026-12-17T22:15:45.000Z",
       "thresholdPercentage": 10,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585028,
+      "lastCheckedAt": 1797533385260,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -155,7 +155,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585220,
+      "lastCheckedAt": 1797533385079,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -172,7 +172,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531584807,
+      "lastCheckedAt": 1797533385259,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -189,7 +189,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585389,
+      "lastCheckedAt": 1797533385516,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -206,7 +206,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531584770,
+      "lastCheckedAt": 1797533385203,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null
@@ -223,7 +223,7 @@
       "thresholdPercentage": null,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531584954,
+      "lastCheckedAt": 1797533385265,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 1,
       "lastActivatedAt": 1797529784849
@@ -234,13 +234,13 @@
       "email": "minhdoandeptrai563@gmail.com",
       "name": "minhdoandeptrai563@gmail.com",
       "isActive": true,
-      "sessionPercentage": 75,
+      "sessionPercentage": 8,
       "weeklyPercentage": 0,
       "resetAt": "2026-12-17T22:15:18.000Z",
       "thresholdPercentage": 7,
       "quotaAvailable": true,
       "lastError": null,
-      "lastCheckedAt": 1797531585332,
+      "lastCheckedAt": 1797533385242,
       "routerUrl": "https://9router.minhmice.com",
       "turnCount": 0,
       "lastActivatedAt": null

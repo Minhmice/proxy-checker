@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "timestamp": "2026-12-17T18:19:46.121Z",
+  "timestamp": "2026-12-17T18:49:46.354Z",
   "sourceDataDir": "C:\\Users\\minhmice\\Documents\\projects\\proxy-checker\\data",
   "files": [
     {
@@ -15,8 +15,8 @@
     },
     {
       "name": "antigravity-rotator.json",
-      "size": 8363,
-      "sha256": "56b69fe07558eb847c0f12c15cc4c2178df5815d12ac1e4002e7e15e6635e42b"
+      "size": 8361,
+      "sha256": "eecbc9e028370dbab11e562b94809903b951450632fbc57f8d7ce00db2f363d8"
     }
   ]
 }
